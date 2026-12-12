@@ -7,8 +7,8 @@ namespace cw::studio {
 
 const char* sourceLabel(Source s) noexcept {
     if(int(s)>=kTransportCount && int(s)<kSourceCount){
-        static constexpr const char* labels[]={"LIGHT HAZE","LIGHT ESS","LIGHT RING","LIGHT CLICK","LIGHT GAP","LIGHT CLIP",
-                                               "DEEP HAZE","DEEP ESS","DEEP RING","DEEP CLICK","DEEP GAP","DEEP CLIP"};
+        static constexpr const char* labels[]={"LIGHT HAZE","LIGHT ESS","LIGHT RING","LIGHT CLICK","LIGHT GAP","LIGHT CLIP","LIGHT EXTENDED",
+                                               "DEEP HAZE","DEEP ESS","DEEP RING","DEEP CLICK","DEEP GAP","DEEP CLIP","DEEP EXTENDED"};
         return labels[int(s)-kTransportCount];
     }
     switch (s) {

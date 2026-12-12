@@ -44,6 +44,25 @@ clean::ChainReport restore(const AudioBuffer& x,const Survey& s,unsigned approva
         rep.stages.push_back({7,"Clip Rebuild / C / quadratic v1","evaluated",{{"eligible",double(s.peaks.size())},{"rebuilt",double(rebuilt)}}});
         rep.notes.push_back("Estimated peaks can exceed 0 dBFS. Use float audio and reduce monitor level.");
     }
+    if(approval&Extended){
+        size_t rebuilt=0;
+        for(auto p:s.extension.extra){
+            cancelled();
+            auto candidate=clip::curvature(x,p);
+            if(!candidate.ok()||p.length<2||clip::fit(x,p))continue;
+            auto& dest=y.channel(p.channel);
+            const auto& v=x.channel(p.channel);
+            if(!std::equal(v.begin()+p.start-2,v.begin()+p.start+p.length+2,dest.begin()+p.start-2))continue;
+            for(size_t j=0;j<p.length;j++){
+                auto i=p.start+j;
+                dest[i]=candidate.values[j];
+                if(ledger)ledger->add(6,i*size_t(x.channels())+size_t(p.channel),dest[i]-v[i]);
+            }
+            ++rebuilt;
+        }
+        rep.stages.push_back({7,"Extended peaks / C / curvature v1","evaluated",{{"eligible",double(s.extension.extra.size())},{"rebuilt",double(rebuilt)}}});
+        rep.notes.push_back("Extra peaks estimated from four neighbors. Float peaks may exceed 0 dBFS.");
+    }
     if(approval&Impulse){
         declick::DeclickEngine eng;
         if(!eng.configure(x.sampleRate(),x.channels())||!eng.setParameter("strength",100))throw std::runtime_error("Invalid click settings");
@@ -56,6 +75,12 @@ clean::ChainReport restore(const AudioBuffer& x,const Survey& s,unsigned approva
                 auto it=std::lower_bound(s.peaks.begin(),s.peaks.end(),std::pair{e.channel,e.start>16?e.start-16:0},
                     [](auto p,auto key){return std::pair{p.channel,p.start}<key;});
                 if(it!=s.peaks.end()&&it->channel==e.channel&&it->start<e.start+e.length+3)conflict=true;
+            }
+            if(approval&Extended){
+                auto& peaks=s.extension.extra;
+                auto it=std::lower_bound(peaks.begin(),peaks.end(),std::pair{e.channel,e.start>27?e.start-27:0},
+                    [](auto p,auto key){return std::pair{p.channel,p.start}<key;});
+                if(it!=peaks.end()&&it->channel==e.channel&&it->start<e.start+e.length+2)conflict=true;
             }
             if(conflict)continue;
             // Restrict isolated bipolar derivative pairs to their center.

@@ -44,3 +44,29 @@ TEST(clip_continuum_approval_and_residual){
     CHECK_NEAR(ledger.audio[5][12000],.04,1e-7);
     CHECK(ledger.maxError<1e-7);
 }
+TEST(extended_clip_explicit_approval_both_channels_and_boundary){
+    AudioBuffer x(2,48000,48000),out;
+    for(int c=0;c<2;++c)for(int j=-10;j<=10;++j){
+        x.channel(c)[24000+j]=(c?-1.:1.)*std::min(1.,1.12-.002*j*j);
+    }
+    omega::Control ctl;
+    auto plan=omega::scan(x,"fixture",ctl);
+    CHECK(plan.peaks.empty());
+    CHECK(plan.extension.extra.size()==2);
+    CHECK(plan.available&omega::Extended);
+    residual::Ledger parts;
+    omega::restore(x,plan,0,clean::Preset::GentleClean,out,ctl);
+    CHECK(out.channel(0)==x.channel(0));
+    omega::restore(x,plan,omega::Extended,clean::Preset::GentleClean,out,ctl,&parts);
+    for(int c=0;c<2;c++)for(int j=-10;j<=10;++j){
+        CHECK_NEAR(out.channel(c)[24000+j],(c?-1.:1.)*(1.12-.002*j*j),1e-12);
+    }
+    CHECK_NEAR(parts.audio[6][48001],-.12,1e-7);
+    CHECK(parts.audio[5].empty());
+    CHECK(!clip::curvature(x,{0,0,3}).ok());
+    CHECK(!clip::curvature(x,{0,SIZE_MAX,3}).ok());
+    CHECK(!clip::curvature(x,{0,23993,25}).ok());
+    CHECK(!clip::curvature(x,{2,23993,15}).ok());
+    x.channel(0)[24000]=.999;
+    CHECK(!clip::curvature(x,{0,23993,15}).ok());
+}

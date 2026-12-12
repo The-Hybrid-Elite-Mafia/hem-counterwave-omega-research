@@ -85,7 +85,8 @@
       ],
       "url": "https://arxiv.org/abs/2007.07663",
       "status": "Context for hard clipping and consistency only. Independent constrained quadratic derivation in docs/CLIP.md. No study code or weights imported.",
-      "engine": "engines/clip/Clip.cpp"
+      "engine": "engines/clip/Clip.cpp",
+      "additional_engine": "engines/clip/Curvature.cpp, independently derived in docs/EXTRA.md. Survey used for clipping consistency context only."
     }
   ],
   "engines": {

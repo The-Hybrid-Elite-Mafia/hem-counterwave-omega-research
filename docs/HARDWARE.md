@@ -1,4 +1,4 @@
-# Omega hardware view • 0.6.0
+# Omega hardware view • 0.7.0
 
 Extract the entire Windows archive. Keep Omega.panel beside HEM_CounterWave_Studio.exe. The panel is read once at launch. Maximize the window. The view needs 1088 × 612 client pixels at 100% scaling. Compact view is used below the scaled minimum or when textures cannot load. Compact switches to the full report layout. Hardware switches back when there is room.
 

@@ -61,6 +61,8 @@ Survey scan(const AudioBuffer& x,const std::string& sha,Control& ctl){
         s.map.at(e.start/s.hop).flags|=Impulse;
     for(auto& e:s.gaps)s.map.at(e.start/s.hop).flags|=Gap;
     s.peaks=clip::detect(x);
+    s.extension=clip::audit(x);
+    for(auto peak:s.extension.extra)s.map.at(peak.start/s.hop).flags|=Extended;
     for(auto peak:s.peaks)s.map.at(peak.start/s.hop).flags|=Clip;
     for(auto& m:s.map)s.available|=m.flags;
     return s;
@@ -73,7 +75,13 @@ std::string Survey::json() const{
     o<<"],\"clip_candidate_channel_start_length\":[";
     comma=false;
     for(auto p:peaks){if(comma)o<<",";comma=true;o<<"["<<p.channel<<","<<p.start<<","<<p.length<<"]";}
-    o<<"],\"cells\":[";
+    o<<"],\"extended_channel_start_length\":[";
+    comma=false;
+    for(auto peak:extension.extra){if(comma)o<<",";comma=true;o<<"["<<peak.channel<<","<<peak.start<<","<<peak.length<<"]";}
+    o<<"],\"extension_counts\":{";
+    const char* keys[]={"accepted","boundary","length","rail","shoulder","inconsistent","overshoot","shape"};
+    for(size_t j=0;j<extension.events.size();j++)o<<(j?",":"")<<"\""<<keys[j]<<"\":"<<extension.events[j];
+    o<<"},\"cells\":[";
     comma=false;
     for(auto& m:map){
         if(comma)o<<",";
