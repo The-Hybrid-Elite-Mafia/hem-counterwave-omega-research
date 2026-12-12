@@ -14,6 +14,7 @@ struct Cell {
     double high=0, flat=0, prominence=0, correlation=0;
     air::Evidence air;
     motion::Result motion;
+    int diffuseFrames=0, highFrames=0;
     unsigned flags=0;
     double bands[16]{};
 };

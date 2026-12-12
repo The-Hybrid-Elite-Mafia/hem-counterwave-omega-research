@@ -1,3 +1,4 @@
+#include "engines/fizz/Fizz.h"
 #include "core/continuum/Survey.h"
 #include "core/numerics/Fft.h"
 #include "engines/gap/Gap.h"
@@ -39,6 +40,8 @@ Survey scan(const AudioBuffer& x,const std::string& sha,Control& ctl){
             fft::powerSpectrum(frame,w,p);
             if(x.sampleRate()>=36000&&len==n){
                 observations.back().push_back(air::observe(p,x.sampleRate(),n));
+                ++m.highFrames;
+                m.diffuseFrames+=fizz::diffuse(observations.back().back());
                 tracks[c].observe(p,x.sampleRate());
             }
             double peak=0;
@@ -127,7 +130,7 @@ std::string Survey::json() const{
             o<<"{\"p10_dbfs\":"<<v.floor<<",\"quiet_spread_db\":"<<v.quietSpread<<",\"spread_db\":"<<v.spread<<",\"flatness\":"<<v.flat<<",\"steady\":"<<(v.steady?"true":"false")<<"}";
         }
         const auto& t=m.motion;
-        o<<"],\"motion\":{"
+        o<<"],\"diffuse_frames\":"<<m.diffuseFrames<<",\"high_frames\":"<<m.highFrames<<",\"motion\":{"
           <<"\"channel\":"<<t.channel
           <<",\"frames\":"<<t.frames
           <<",\"tracked\":"<<t.tracked

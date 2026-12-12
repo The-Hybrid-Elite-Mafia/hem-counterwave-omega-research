@@ -1,9 +1,11 @@
 # HEM CounterWave — Omega Continuum
-**Hybrid Elite Mafia Audio Sciences • Research Edition 0.10.0 • Experimental**
+**Hybrid Elite Mafia Audio Sciences • Research Edition 0.11.0 • Experimental**
 
 Independent continuation of [hem-counterwave](https://github.com/The-Hybrid-Elite-Mafia/hem-counterwave) at d1a60d9cd37dea971c8e8b7f2998f75eb8b9e3b8. Original copyright retained. This repository has a new history. Private music is excluded. Historical reports, STATUS and UPSTREAM describe earlier experiments, not release claims.
 
 ## Studio quick start
+
+See [FIZZ](docs/FIZZ.md) for diffuse texture review and the controlled comparison.
 
 See [MOTION](docs/MOTION.md) for narrow high-tone movement and the offline modulation study.
 
@@ -15,7 +17,7 @@ See [Hardware view](docs/HARDWARE.md) for the optional panel, controls and spect
 
 1. Extract the entire Windows ZIP into a new folder and run HEM_CounterWave_Studio.exe. This unsigned x64 cross-build has not been launched on Windows by its builder. A working OpenGL driver and system audio output are required.
 2. Drop a WAV, FLAC or MP3 onto Studio. Import leaves repairs off. Press Space for playback.
-3. Click **Analyze entire song**. Type your concern in Findings. Review the song map, whose brighter cells mean higher relative energy. Orange markers mean review, not proof of corruption. Click the map to seek. Export scan JSON for analysis alone.
+3. Click **Analyze entire song**. Type your concern in Report. Review the song map, whose brighter cells mean higher relative energy. Orange markers mean review, not proof of corruption. Click the map to seek. Export scan JSON for analysis alone.
 4. Select only the issues you actually hear. Leave uncertain proposals unchecked. For separate repair tracks, tick **Keep individual corrections** before approving. Approve Light or Deep individually. Both use the original. Light means Gentle in filenames and reports. The spectral caps differ and isolated clicks use a higher evidence threshold in Light. Click or gap repair can abstain even when selected.
 5. Press 1 for original, 2 for Light, 3 for Deep, 4 or 5 for original minus result, 6 or 7 for result minus original. Differences contain every change, including music. Start with residual boost at zero. Shift-drag a loop, L toggles it. Undo to original changes monitoring and clears selections. Rendered snapshots remain available. Reopen the song to clear them.
    With capture enabled, select HAZE, ESS (sharp S), RING, CLICK, GAP, CLIP, EXTENDED or SPARSE under the finished render to hear its contribution. Press Space to play. A silent track means the stage made no change. These are signed changes and may contain music. Each selected stage also gets its own ENGINE WAV on export.

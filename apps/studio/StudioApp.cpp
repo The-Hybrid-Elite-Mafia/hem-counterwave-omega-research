@@ -922,7 +922,7 @@ private:
     void drawReport(float w, float h) {
         ImGui::BeginChild("##report", ImVec2(w, h), ImGuiChildFlags_Borders);
         if (ImGui::BeginTabBar("##tabs")) {
-            if(ImGui::BeginTabItem("FINDINGS")){
+            if(ImGui::BeginTabItem("REPORT")){
                 ImGui::BeginChild("##diagnosis");
                 ImGui::SetNextItemWidth(-1);
                 ImGui::InputTextWithHint("##symptoms","Describe the sound, e.g. clicking",issue_,sizeof issue_);
@@ -956,6 +956,35 @@ private:
                     auto label=(steady?"Steady  ":"Floor  ")+fmtTime(double(a)*dt)+" - "+fmtTime(double(i)*dt);
                     if(ImGui::Button(label.c_str())){setLoop(false,0,0);engine_.seekSeconds(double(a)*dt);}
                 }
+                ImGui::EndChild();
+                ImGui::EndTabItem();
+            }
+            if(auto plan=session_.survey();plan&&plan->assessed&&ImGui::BeginTabItem("FIZZ")){
+                ImGui::BeginChild("##fizzMap");
+                double dt=double(plan->hop)/plan->facts.sampleRate;
+                auto dense=[](const auto& c){return c.highFrames&&4*c.diffuseFrames>=3*c.highFrames;};
+                size_t index=std::min(plan->map.size()-1,size_t(std::max(0.,engine_.positionSeconds())/dt));
+                const auto& now=plan->map[index];
+                ImGui::Text("Diffuse highs here: %d/%d observations",now.diffuseFrames,now.highFrames);
+                ImGui::TextWrapped("6-18 kHz. Listed runs last at least half a second. Cymbals and breath can qualify. Click to seek. Analysis only.");
+                size_t runs=0;
+                for(size_t i=0;i<plan->assessed;){
+                    if(!dense(plan->map[i])){++i;continue;}
+                    auto start=i++;
+                    while(i<plan->assessed&&dense(plan->map[i]))++i;
+                    if(i-start<2)continue;
+                    ++runs;
+                    ImGui::PushID(int(start));
+                    char times[80];
+                    std::snprintf(times,sizeof(times),"%.2f - %.2f s",double(start)*dt,double(i)*dt);
+                    std::string label(times);
+                    if(ImGui::Button(label.c_str())){
+                        setLoop(false,0,0);
+                        engine_.seekSeconds(std::max(0.,double(start)*dt-.5));
+                    }
+                    ImGui::PopID();
+                }
+                if(!runs)ImGui::TextWrapped("No sustained runs at this threshold.");
                 ImGui::EndChild();
                 ImGui::EndTabItem();
             }
