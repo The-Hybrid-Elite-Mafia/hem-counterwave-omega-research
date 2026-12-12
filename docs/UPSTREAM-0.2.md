@@ -1,0 +1,64 @@
+# HEM CounterWave — Omega Continuum
+**Hybrid Elite Mafia Audio Sciences** · version 0.2.0 (Phases F, G, H foundation + Continuum auto-chain + first studio window)
+
+A standalone C++23 audio restoration lab for AI-generated music: the engine core, a command-line tool and
+**HEM CounterWave Studio**, the desktop window.
+
+## HEM CounterWave Studio (Windows: `HEM_CounterWave_Studio.exe`)
+1. Double-click the program, then drop a song (WAV, FLAC or MP3) onto the window, or press **OPEN SONG**.
+2. **Gentle Clean** and then **Deep Clean** render by themselves in the background (about a minute each for a
+   4-minute song). Press **SPACE** to listen to the original meanwhile.
+3. Press **1** BEFORE, **2** GENTLE, **3** DEEP to switch at the same spot in the song (click-free 10 ms crossfade).
+   **4** and **5** play only what each preset removed; the *Removed boost* slider makes that louder to hear.
+4. Shift-drag over the waveform to loop a section (**L** toggles the loop). Mouse wheel zooms, double-click shows the whole song.
+5. **SAVE FILES** writes `<song>_GENTLE_CLEAN.wav` (or DEEP), the `_DIFFERENCE.wav` file and the report next to the
+   song, exactly like the .bat tools. The original is never changed. Nothing goes online.
+
+## What works today (built and tested)
+- **Lossless WAV in/out**: 16-bit, 24-bit, 32-bit integer and 32/64-bit float, 44.1–192 kHz, mono or stereo.
+  Loading a file and saving it back with nothing switched on gives **byte-for-byte the same audio** (tested).
+- **Full-song analysis** that never changes the audio: levels, DC offset, possible hard clipping,
+  how far up the frequency range the content goes, and a click/pop scan of the whole song, in plain English.
+- **Restoration plan + approval gate**: nothing is processed until you approve. The original file is never overwritten.
+- **Click/pop repair engine** (Burg AR detection + Janssen LSAR reconstruction). Every sample outside the
+  repaired spots stays identical. It also exports a "residual" file that holds exactly what was changed.
+- **HEM Continuum auto-chain** (`engines/clean/`), two presets, **Gentle Clean** (safe default for full mixes) and
+  **Deep Clean** (stronger shimmer/haze removal for rough Suno tracks). Fixed order: 1 stem bleed removal (only when
+  stems are loaded), 2 metallic shimmer and digital haze suppression (no static high-cut), 3 adaptive sibilance control
+  (4.5-12 kHz, consonant-aware), 4 dynamic resonance suppression (narrow cuts only on ringing peaks), 5 conservative
+  declick/declip (roll protection, start-of-file fix). Mastering stays bypassed. The **DIFFERENCE (removed)** signal is
+  checked automatically: if it holds vocal body (150 Hz-2 kHz) or drum attacks, the stage responsible is backed off
+  until it doesn't.
+- **Artifact Genome** (`docs/artifact_genome/`): measured fingerprints of defects found on real Suno songs. First entry
+  HEM-AG-0001 (a tick at both zero crossings of a sustained 808) is detected and reported; since the producer later
+  judged the original fine it is not repaired by default. Dense rolls that match no known defect are listed as
+  "protected-transient" and left untouched.
+- **Ground-truth lab** that makes clean test music, injects known clicks, and scores the repair against the clean original.
+
+## Quick use
+```
+counterwave_cli analyze song.wav --json report.json      # look only, change nothing
+counterwave_cli restore song.wav song_fixed.wav --approve --residual what_changed.wav
+counterwave_cli bypass-check song.wav copy.wav           # proves the pass-through is bit-identical
+counterwave_cli clean song.wav song_clean.wav --preset gentle --difference removed.wav --report r.json
+counterwave_cli clean song.wav song_clean.wav --preset deep  # stronger, for rough Suno tracks
+counterwave_cli clean-stems out_folder/ vocals.wav drums.wav bass.wav other.wav --preset gentle
+counterwave_cli lab lab_output/                           # rerun the measured benchmark
+```
+
+**Windows, no typing:** the Windows download contains `GENTLE_CLEAN.bat` and `DEEP_CLEAN.bat`. Drag a WAV onto
+one of them; the cleaned song, its DIFFERENCE file and a report appear next to the original.
+
+## Build
+```
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+ctest --test-dir build --output-on-failure
+```
+Needs CMake 3.25+, a C++23 compiler (GCC 13, Clang 18, or MSVC 17.8+), and optionally Python 3 with NumPy + SciPy
+for the independent reference test. No other dependencies.
+
+See `docs/STATUS.md` for an honest phase-by-phase status and `reports/phase_FGH_report.md` for measured results.
+
+## License
+© 2026 Steven Reliford / The Hybrid Elite Mafia. **All rights reserved.** The code is public to view only; see [LICENSE](LICENSE).

@@ -1,0 +1,32 @@
+{
+  "seconds": 180,
+  "rate": 44100,
+  "seed": 137,
+  "command": [
+    "../linux/cw_trial",
+    "../trial2/input.wav",
+    "../trial2/trial",
+    "24"
+  ],
+  "elapsed": 14.387649012999987,
+  "peak_child_kib": 506200,
+  "numpy": "2.3.5",
+  "scipy": "1.17.0",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "commit": "6a651d2b7d594fc5ef4764e34a03d018617628a3",
+  "max_null_error": 2.9802322387695312e-08,
+  "mse_in": 0.01938487689190911,
+  "mse_out": 0.00358990232027987,
+  "mse_outside": 0.0,
+  "outside_changes": 0,
+  "hashes": {
+    "trial_added.wav": "6913f68245d08396a78531d247cf62480a4feff1cbcf227e926be11286f87be9",
+    "trial_report.json": "839b4dee3997a1baab89d40f7988dfd091984675b0cbebcef610573a331afd2e",
+    "affected.npy": "2f56e26fffa2bcfd7d469945944a13b5fbc7785526004e5a3d7cf71eeb009332",
+    "clean.wav": "806ed746a6aaa7d5b106b7c654b0cafc71708ccbb99623f5f2b8369e0fa1a91a",
+    "trial_scan.json": "4ee4f889385080d32af4cd43cd90b9c8e1e84ef72b5df2a477bcaf8b5aba7f0a",
+    "input.wav": "1142985802cefc39db5da9ae45688c7d6479bb57115a57d9834bfaf15a5e2672",
+    "trial_difference.wav": "b3acbb2664db98d39d02bd1a339caff9f28432463b6d0da3120819c9c37dad73",
+    "trial.wav": "4e4bba1158bbe4c600d44b710fa2d078cc87f04c58ca0f5953465443e45ec5d8"
+  }
+}

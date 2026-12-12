@@ -1,0 +1,217 @@
+cmake_minimum_required(VERSION 3.25)
+project(HEMCounterWave VERSION 0.3.0 LANGUAGES CXX)
+
+# HEM CounterWave — Omega Continuum
+# Phase F/G/H foundation build. No third-party dependencies are required for
+# this phase: everything below is first-party code (see docs/SBOM.md).
+
+set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+  set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
+endif()
+
+option(CW_ENABLE_SANITIZERS "Build with AddressSanitizer + UBSan (GCC/Clang only)" OFF)
+option(CW_ENABLE_AVX2 "Compile with AVX2 code generation" OFF)
+
+# Windows: link the C++ runtime statically so the programs run without installing the Visual C++ Redistributable.
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+
+if(MSVC)
+  add_compile_options(/W4 /permissive- /utf-8 /EHsc)
+  if(CW_ENABLE_AVX2)
+    add_compile_options(/arch:AVX2)
+  endif()
+else()
+  add_compile_options(-Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wno-sign-conversion)
+  if(CW_ENABLE_AVX2)
+    add_compile_options(-mavx2 -mfma)
+  endif()
+  if(CW_ENABLE_SANITIZERS)
+    add_compile_options(-fsanitize=address,undefined -fno-omit-frame-pointer)
+    add_link_options(-fsanitize=address,undefined)
+  endif()
+endif()
+
+# ---------------------------------------------------------------- core library
+add_library(cw_core STATIC
+  core/audio/WavFile.cpp
+  core/project/Sha256.cpp
+  core/engine/Engine.cpp
+  core/numerics/Linalg.cpp
+  core/numerics/AutoRegressive.cpp
+  core/numerics/Fft.cpp
+  core/numerics/Stft.cpp
+  core/analysis/SongAnalyzer.cpp
+  core/validation/Metrics.cpp
+  core/lab/DegradationLab.cpp
+  core/lab/SpectralDefects.cpp
+  core/continuum/RestorationPlan.cpp
+  core/continuum/Survey.cpp
+  core/continuum/Adaptive.cpp
+  core/diagnostics/Explain.cpp
+  engines/gap/Gap.cpp
+  engines/declick/ClickDetector.cpp
+  engines/declick/ArInterpolators.cpp
+  engines/declick/DeclickEngine.cpp
+  engines/declick/ZeroCrossTicks.cpp
+  engines/clean/CleanStages.cpp
+  engines/clean/AutoChain.cpp
+)
+target_include_directories(cw_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_compile_definitions(cw_core PUBLIC CW_VERSION="${PROJECT_VERSION}")
+
+# ---------------------------------------------------------------- apps
+add_executable(counterwave_cli apps/cli/main.cpp)
+target_link_libraries(counterwave_cli PRIVATE cw_core)
+
+add_executable(cw_refdump tools/cw_refdump.cpp)
+target_link_libraries(cw_refdump PRIVATE cw_core)
+
+# ---------------------------------------------------------------- HEM CounterWave Studio (Phase U)
+# GUI + live playback. Third-party code is downloaded once at configure time (pinned tags, see docs/SBOM.md);
+# the built program never touches the network.
+option(CW_HEADLESS "Build Studio tests without the OpenGL window" OFF)
+option(CW_BUILD_STUDIO "Build HEM CounterWave Studio (Dear ImGui + GLFW + OpenGL3 GUI, miniaudio playback)" ON)
+if(CW_BUILD_STUDIO)
+  enable_language(C)
+  include(FetchContent)
+  set(FETCHCONTENT_QUIET ON)
+  FetchContent_Declare(cw_miniaudio
+    GIT_REPOSITORY https://github.com/mackron/miniaudio.git
+    GIT_TAG 0.11.26
+    GIT_SHALLOW TRUE
+    SOURCE_SUBDIR cw_download_only)
+  FetchContent_Declare(cw_imgui
+    GIT_REPOSITORY https://github.com/ocornut/imgui.git
+    GIT_TAG v1.91.9b
+    GIT_SHALLOW TRUE
+    SOURCE_SUBDIR cw_download_only)
+  set(GLFW_BUILD_DOCS OFF CACHE BOOL "" FORCE)
+  set(GLFW_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+  set(GLFW_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+  set(GLFW_INSTALL OFF CACHE BOOL "" FORCE)
+  set(GLFW_BUILD_WAYLAND OFF CACHE BOOL "" FORCE)
+  set(USE_MSVC_RUNTIME_LIBRARY_DLL OFF CACHE BOOL "" FORCE)
+  FetchContent_Declare(cw_glfw
+    GIT_REPOSITORY https://github.com/glfw/glfw.git
+    GIT_TAG 3.4
+    GIT_SHALLOW TRUE)
+  FetchContent_MakeAvailable(cw_miniaudio)
+  if(NOT CW_HEADLESS)
+  FetchContent_MakeAvailable(cw_imgui cw_glfw)
+  # third-party code: build quietly, our own warning set is for our code
+  if(MSVC)
+    target_compile_options(glfw PRIVATE /w)
+  else()
+    target_compile_options(glfw PRIVATE -w)
+  endif()
+
+  endif()
+  # miniaudio (C, single file). Decoding (WAV/MP3/FLAC) + playback only.
+  add_library(cw_miniaudio STATIC ${cw_miniaudio_SOURCE_DIR}/miniaudio.c)
+  target_include_directories(cw_miniaudio SYSTEM PUBLIC ${cw_miniaudio_SOURCE_DIR})
+  target_compile_definitions(cw_miniaudio PUBLIC MA_NO_ENCODING MA_NO_GENERATION MA_NO_ENGINE MA_NO_NODE_GRAPH MA_NO_RESOURCE_MANAGER)
+  set_target_properties(cw_miniaudio PROPERTIES C_STANDARD 11)
+  if(MSVC)
+    target_compile_options(cw_miniaudio PRIVATE /w)
+  else()
+    target_compile_options(cw_miniaudio PRIVATE -w)
+    find_package(Threads REQUIRED)
+    target_link_libraries(cw_miniaudio PUBLIC Threads::Threads ${CMAKE_DL_LIBS} m)
+  endif()
+
+  # Studio model + playback engine + media layer (no GUI; covered by studio_tests).
+  add_library(cw_studio STATIC
+    apps/studio/PlaybackEngine.cpp
+    apps/studio/StudioSession.cpp
+    apps/studio/Media.cpp
+  )
+  target_link_libraries(cw_studio PUBLIC cw_core cw_miniaudio)
+
+  if(NOT CW_HEADLESS)
+  # Dear ImGui with the GLFW + OpenGL3 backends.
+  find_package(OpenGL REQUIRED)
+  set(IMGUI_DIR ${cw_imgui_SOURCE_DIR})
+  add_library(cw_imgui STATIC
+    ${IMGUI_DIR}/imgui.cpp ${IMGUI_DIR}/imgui_draw.cpp ${IMGUI_DIR}/imgui_tables.cpp
+    ${IMGUI_DIR}/imgui_widgets.cpp ${IMGUI_DIR}/imgui_demo.cpp
+    ${IMGUI_DIR}/backends/imgui_impl_glfw.cpp ${IMGUI_DIR}/backends/imgui_impl_opengl3.cpp)
+  target_include_directories(cw_imgui SYSTEM PUBLIC ${IMGUI_DIR} ${IMGUI_DIR}/backends)
+  target_compile_definitions(cw_imgui PUBLIC IMGUI_DISABLE_OBSOLETE_FUNCTIONS)
+  target_link_libraries(cw_imgui PUBLIC glfw OpenGL::GL)
+  if(MSVC)
+    target_compile_options(cw_imgui PRIVATE /w)
+  else()
+    target_compile_options(cw_imgui PRIVATE -w)
+  endif()
+
+  # The studio font (Roboto Medium, Apache 2.0, shipped with Dear ImGui) is compiled into the program.
+  set(CW_FONT_CPP ${CMAKE_CURRENT_BINARY_DIR}/generated/StudioFont.cpp)
+  add_custom_command(OUTPUT ${CW_FONT_CPP}
+    COMMAND ${CMAKE_COMMAND} -DIN=${IMGUI_DIR}/misc/fonts/Roboto-Medium.ttf -DOUT=${CW_FONT_CPP} -DSYMBOL=cw_studio_font
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/EmbedFile.cmake
+    DEPENDS ${IMGUI_DIR}/misc/fonts/Roboto-Medium.ttf ${CMAKE_CURRENT_SOURCE_DIR}/cmake/EmbedFile.cmake
+    VERBATIM)
+
+  add_executable(HEM_CounterWave_Studio WIN32
+    apps/studio/StudioApp.cpp
+    apps/studio/HemTheme.cpp
+    apps/studio/Platform.cpp
+    ${CW_FONT_CPP})
+  target_link_libraries(HEM_CounterWave_Studio PRIVATE cw_studio cw_imgui)
+  if(MSVC)
+    target_link_options(HEM_CounterWave_Studio PRIVATE /ENTRY:mainCRTStartup)
+  endif()
+  if(WIN32)
+    target_link_libraries(HEM_CounterWave_Studio PRIVATE comdlg32 shell32 ole32)
+  endif()
+  endif()
+endif()
+
+# ---------------------------------------------------------------- tests
+enable_testing()
+add_executable(counterwave_tests
+  tests/TestMain.cpp
+  tests/unit/test_wav.cpp
+  tests/unit/test_sha256.cpp
+  tests/unit/test_numerics.cpp
+  tests/unit/test_engine_contract.cpp
+  tests/integration/test_declick_lab.cpp
+  tests/integration/test_pipeline.cpp
+  tests/integration/test_autochain.cpp
+)
+target_link_libraries(counterwave_tests PRIVATE cw_core)
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/data/real_suno/fyi_roll_clean_7.0-9.0s.wav")
+  target_sources(counterwave_tests PRIVATE tests/integration/test_artifact_genome.cpp)
+  target_compile_definitions(counterwave_tests PRIVATE CW_HAS_EXCERPTS=1)
+else()
+  message(STATUS "Private excerpt regressions omitted: supply authorized FYI files to enable")
+endif()
+target_compile_definitions(counterwave_tests PRIVATE CW_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/data")
+add_test(NAME cpp_unit_and_integration COMMAND counterwave_tests)
+
+find_package(Python3 COMPONENTS Interpreter)
+if(Python3_Interpreter_FOUND)
+  add_test(NAME python_independent_reference
+    COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_CURRENT_SOURCE_DIR}/reference_python/verify_reference.py
+            $<TARGET_FILE:cw_refdump> ${CMAKE_CURRENT_BINARY_DIR}/refdump)
+endif()
+
+if(CW_BUILD_STUDIO)
+  add_executable(studio_tests
+    tests/TestMain.cpp
+    tests/studio/test_playback_engine.cpp
+    tests/studio/test_studio_session.cpp
+    tests/studio/test_media.cpp
+  )
+  target_link_libraries(studio_tests PRIVATE cw_studio)
+  target_compile_definitions(studio_tests PRIVATE CW_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/data")
+  add_test(NAME studio_model_playback_media COMMAND studio_tests)
+endif()
+if(NOT WIN32)
+  add_executable(cw_trial apps/benchmark/main.cpp)
+  target_link_libraries(cw_trial PRIVATE cw_core)
+endif()

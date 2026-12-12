@@ -1,0 +1,277 @@
+UpdateCTestConfiguration  from :./linux/DartConfiguration.tcl
+Test project ./linux
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 1
+    Start 1: cpp_unit_and_integration
+
+1: Test command: ./linux/counterwave_tests
+1: Working Directory: ./linux
+1: Test timeout computed to be: 10000000
+1: [ RUN  ] wav_bit_identical_round_trip_all_formats_rates_layouts
+1:     120 format/rate/layout combinations round-tripped
+1: [  OK  ] wav_bit_identical_round_trip_all_formats_rates_layouts
+1: [ RUN  ] wav_integer_scaling_is_exact
+1: [  OK  ] wav_integer_scaling_is_exact
+1: [ RUN  ] wav_export_reports_clipping_and_never_dithers_unless_asked
+1: [  OK  ] wav_export_reports_clipping_and_never_dithers_unless_asked
+1: [ RUN  ] wav_malformed_inputs_are_rejected_without_crashing
+1:     fuzz: 20000 mutated headers, 3701 still parsed as valid, 0 crashes
+1: [  OK  ] wav_malformed_inputs_are_rejected_without_crashing
+1: [ RUN  ] sha256_fips_vectors
+1: [  OK  ] sha256_fips_vectors
+1: [ RUN  ] levinson_exact_on_analytic_ar1_autocorrelation
+1: [  OK  ] levinson_exact_on_analytic_ar1_autocorrelation
+1: [ RUN  ] burg_recovers_known_ar2_process
+1: [  OK  ] burg_recovers_known_ar2_process
+1: [ RUN  ] burg_multi_segment_equals_single_segment_when_contiguous
+1: [  OK  ] burg_multi_segment_equals_single_segment_when_contiguous
+1: [ RUN  ] fft_matches_analytic_results
+1: [  OK  ] fft_matches_analytic_results
+1: [ RUN  ] cholesky_solves_spd_system_and_rejects_bad_sizes
+1: [  OK  ] cholesky_solves_spd_system_and_rejects_bad_sizes
+1: [ RUN  ] lsar_reconstructs_pure_sinusoid_below_minus_60_db
+1:     max abs error on 40-sample gap in a 440 Hz sinusoid: 0.000235
+1: [  OK  ] lsar_reconstructs_pure_sinusoid_below_minus_60_db
+1: [ RUN  ] lsar_handles_gap_touching_file_edges
+1:     edge-gap max error 1.31e-11
+1: [  OK  ] lsar_handles_gap_touching_file_edges
+1: [ RUN  ] engine_zero_state_on_creation
+1: [  OK  ] engine_zero_state_on_creation
+1: [ RUN  ] engine_rejects_invalid_parameters
+1: [  OK  ] engine_rejects_invalid_parameters
+1: [ RUN  ] engine_state_serialisation_round_trip
+1: [  OK  ] engine_state_serialisation_round_trip
+1: [ RUN  ] bypass_and_zero_strength_are_bit_identical
+1: [  OK  ] bypass_and_zero_strength_are_bit_identical
+1: [ RUN  ] bounded_correction_scales_linearly_with_strength
+1: [  OK  ] bounded_correction_scales_linearly_with_strength
+1: [ RUN  ] lab_detected_clicks_are_strongly_reduced
+1:     harmonic-voice  found 65/78, false alarms 130, worsened 2 (>3 dB: 0), total 3.0 dB, median(found) 27.9 dB
+1:     plucked-string  found 53/78, false alarms 0, worsened 1 (>3 dB: 0), total 2.0 dB, median(found) 15.2 dB
+1:     hi-hats         found 32/78, false alarms 0, worsened 0 (>3 dB: 0), total 1.6 dB, median(found) 15.4 dB
+1:     mix             found 40/78, false alarms 0, worsened 0 (>3 dB: 0), total 1.4 dB, median(found) 14.7 dB
+1: [  OK  ] lab_detected_clicks_are_strongly_reduced
+1: [ RUN  ] lab_spikes_and_ringing_pops_on_tonal_material_are_found
+1:     impulsive defects on tonal material: 54/55 found
+1: [  OK  ] lab_spikes_and_ringing_pops_on_tonal_material_are_found
+1: [ RUN  ] lab_engine_abstains_on_clean_percussive_material
+1:     plucked-string @ 44100 Hz: 0 events, 0 samples changed
+1:     plucked-string @ 96000 Hz: 0 events, 0 samples changed
+1:     hi-hats @ 44100 Hz: 0 events, 0 samples changed
+1:     hi-hats @ 96000 Hz: 0 events, 0 samples changed
+1:     mix @ 44100 Hz: 0 events, 0 samples changed
+1:     mix @ 96000 Hz: 0 events, 0 samples changed
+1: [  OK  ] lab_engine_abstains_on_clean_percussive_material
+1: [ RUN  ] lab_repairs_only_touch_reported_events
+1: [  OK  ] lab_repairs_only_touch_reported_events
+1: [ RUN  ] competition_lsar_beats_baselines_on_short_gaps
+1:     gap 4: median SNR lsar 25.3 dB, fwd-bwd 15.9 dB, linear 8.0 dB
+1:     gap 16: median SNR lsar 6.8 dB, fwd-bwd 4.8 dB, linear 3.5 dB
+1: [  OK  ] competition_lsar_beats_baselines_on_short_gaps
+1: [ RUN  ] pipeline_analysis_never_modifies_audio_and_plan_needs_approval
+1: [  OK  ] pipeline_analysis_never_modifies_audio_and_plan_needs_approval
+1: [ RUN  ] pipeline_clean_file_gets_no_plan
+1: [  OK  ] pipeline_clean_file_gets_no_plan
+1: [ RUN  ] pipeline_measurements_match_known_signal
+1: [  OK  ] pipeline_measurements_match_known_signal
+1: [ RUN  ] pipeline_file_round_trip_preserves_untouched_samples
+1: [  OK  ] pipeline_file_round_trip_preserves_untouched_samples
+1: [ RUN  ] chain_stft_reconstructs_exactly
+1:     STFT n=1024: max reconstruction error 1.89e-15
+1:     STFT n=2048: max reconstruction error 2.22e-15
+1:     STFT n=4096: max reconstruction error 2.22e-15
+1: [  OK  ] chain_stft_reconstructs_exactly
+1: [ RUN  ] chain_presets_order_and_mastering_bypass
+1: [  OK  ] chain_presets_order_and_mastering_bypass
+1: [ RUN  ] chain_strength_zero_is_bit_identical
+1: [  OK  ] chain_strength_zero_is_bit_identical
+1: [ RUN  ] chain_stage2_removes_haze_and_shimmer
+1:     mix             Gentle Clean haze+shimmer error 3-16 kHz reduced by 0.5 dB; change below 2 kHz -104.5 dB re clean; stage-2 strength 0.51
+1:     mix             Deep Clean   haze+shimmer error 3-16 kHz reduced by 0.8 dB; change below 2 kHz -100.8 dB re clean; stage-2 strength 1.00
+1:     harmonic-voice  Gentle Clean haze+shimmer error 3-16 kHz reduced by 2.4 dB; change below 2 kHz -99.9 dB re clean; stage-2 strength 0.51
+1:     harmonic-voice  Deep Clean   haze+shimmer error 3-16 kHz reduced by 4.6 dB; change below 2 kHz -96.1 dB re clean; stage-2 strength 1.00
+1: [  OK  ] chain_stage2_removes_haze_and_shimmer
+1: [ RUN  ] chain_stage3_tames_sibilance_and_spares_hihats
+1:     Gentle Clean sibilance burst error reduced by 7.2 dB; change outside bursts -50.2 dB re voice
+1:     Deep Clean   sibilance burst error reduced by 11.9 dB; change outside bursts -46.8 dB re voice
+1:     hi-hats only, Deep Clean stage 3: change -300.0 dB re signal, active frames 0.000
+1: [  OK  ] chain_stage3_tames_sibilance_and_spares_hihats
+1: [ RUN  ] chain_stage4_cuts_ringing_but_not_notes
+1:     Gentle Clean whistle at 3150 Hz: error reduced by 2.9 dB
+1:     Deep Clean   whistle at 3150 Hz: error reduced by 5.4 dB
+1:     clean mix             Deep Clean stage 4 change -300.0 dB re signal
+1:     clean harmonic-voice  Deep Clean stage 4 change -300.0 dB re signal
+1:     clean plucked-string  Deep Clean stage 4 change -300.0 dB re signal
+1: [  OK  ] chain_stage4_cuts_ringing_but_not_notes
+1: [ RUN  ] chain_stage5_conservative_declick_and_declip
+1:     loud clicks (0.3-0.6) on voice, Gentle stage 5: SNR around defects 0.5 -> 3.7 dB
+1:     clean plucked-string  Deep stage 5: 0 samples changed
+1:     clean hi-hats         Deep stage 5: 0 samples changed
+1:     clean mix             Deep stage 5: 0 samples changed
+1:     declip: 220 runs found, 220 repaired; SNR vs unclipped 27.5 -> 194.7 dB
+1: [  OK  ] chain_stage5_conservative_declick_and_declip
+1: [ RUN  ] chain_stage1_removes_stem_bleed
+1:     Gentle Clean stem 1 (harmonic-voice): SNR vs isolated source 19.6 -> 21.1 dB
+1:     Gentle Clean stem 2 (plucked-string): SNR vs isolated source 10.8 -> 11.8 dB
+1:     Gentle Clean stem 3 (hi-hats): SNR vs isolated source 7.6 -> 9.0 dB
+1:     Deep Clean   stem 1 (harmonic-voice): SNR vs isolated source 19.6 -> 22.5 dB
+1:     Deep Clean   stem 2 (plucked-string): SNR vs isolated source 10.8 -> 12.5 dB
+1:     Deep Clean   stem 3 (hi-hats): SNR vs isolated source 7.6 -> 10.3 dB
+1: [  OK  ] chain_stage1_removes_stem_bleed
+1: [ RUN  ] chain_difference_check_catches_vocal_body_and_transients
+1:     gutted mids: vocal body -0.0 dB, transients 0.0 dB, onsets 27
+1:     clamped hi-hat peaks: transients -2.1 dB over 41 onsets
+1: [  OK  ] chain_difference_check_catches_vocal_body_and_transients
+1: [ RUN  ] chain_full_presets_on_clean_and_dirty_material
+1:     mix             Gentle Clean clean: change -42.1 dB, peak +0.02 dB | dirty: SNR 16.9 -> 19.6 dB, back-offs 0, final check pass
+1:     mix             Deep Clean   clean: change -33.6 dB, peak +0.04 dB | dirty: SNR 16.9 -> 20.8 dB, back-offs 0, final check pass
+1:     harmonic-voice  Gentle Clean clean: change -55.7 dB, peak +0.02 dB | dirty: SNR 16.9 -> 21.4 dB, back-offs 0, final check pass
+1:     harmonic-voice  Deep Clean   clean: change -49.2 dB, peak +0.04 dB | dirty: SNR 16.9 -> 24.3 dB, back-offs 0, final check pass
+1:     hi-hats         Gentle Clean clean: change -33.5 dB, peak -0.00 dB | dirty: SNR 17.0 -> 18.2 dB, back-offs 0, final check pass
+1:     hi-hats         Deep Clean   clean: change -29.9 dB, peak -0.00 dB | dirty: SNR 17.0 -> 18.8 dB, back-offs 0, final check pass
+1:     plucked-string  Gentle Clean clean: change -35.3 dB, peak +0.00 dB | dirty: SNR 17.1 -> 17.2 dB, back-offs 0, final check pass
+1:     plucked-string  Deep Clean   clean: change -28.9 dB, peak +0.00 dB | dirty: SNR 17.1 -> 17.2 dB, back-offs 0, final check pass
+1: [  OK  ] chain_full_presets_on_clean_and_dirty_material
+1: [ RUN  ] chain_real_suno_roll_untouched_by_declick
+1:     Gentle Clean stage 5 on the real roll: 0 samples changed
+1:     Deep Clean   stage 5 on the real roll: 0 samples changed
+1: [  OK  ] chain_real_suno_roll_untouched_by_declick
+1: [ RUN  ] chain_real_suno_drum_hit_untouched_by_sibilance
+1:     Gentle Clean stage 3 on the real drum hit: largest change 4.44e-16 full scale
+1:     Deep Clean   stage 3 on the real drum hit: largest change 4.44e-16 full scale
+1: [  OK  ] chain_real_suno_drum_hit_untouched_by_sibilance
+1: [ RUN  ] genome_real_roll_is_protected_and_left_bit_identical
+1:     roll clip: zc-ticks 0, repairable clicks in roll 0, protected hits 34
+1:     roll clip: samples changed inside the roll after a full-strength restore: 0
+1: [  OK  ] genome_real_roll_is_protected_and_left_bit_identical
+1: [ RUN  ] genome_real_zero_cross_tick_glitch_is_caught_and_repaired
+1:     glitch clip: HEM-AG-0001 ticks L 80, R 75; protected 0
+1:     ch0 region 0.70-1.70 s, bass 44.0 Hz, R1 0.07, R2 0.90, tick rate 78/s
+1:     ch1 region 0.70-1.70 s, bass 43.9 Hz, R1 0.09, R2 0.90, tick rate 78/s
+1:     default restore: 0 samples changed inside the HEM-AG-0001 regions (report-only)
+1:     ch0 after repair: 0 HEM-AG-0001 regions remain
+1:     ch1 after repair: 0 HEM-AG-0001 regions remain
+1: [  OK  ] genome_real_zero_cross_tick_glitch_is_caught_and_repaired
+1: [ RUN  ] genome_real_lead_in_raises_no_false_flags
+1:     lead-in: 0 events total, 0 click events in the first 50 ms
+1: [  OK  ] genome_real_lead_in_raises_no_false_flags
+1: [ RUN  ] genome_file_edges_are_not_scored_from_one_side
+1:     edge events: 0
+1: [  OK  ] genome_file_edges_are_not_scored_from_one_side
+1: [ RUN  ] genome_synthetic_fingerprint_separates_zero_cross_ticks_from_rolls
+1:     synthetic: zero-cross ticks -> 1 regions, free roll -> 0, one-phase ticks -> 0
+1: [  OK  ] genome_synthetic_fingerprint_separates_zero_cross_ticks_from_rolls
+1: 
+1: 43 test cases, 5628 checks, 0 failed checks, 0 failed cases
+1/3 Test #1: cpp_unit_and_integration .........   Passed   73.64 sec
+test 2
+    Start 2: python_independent_reference
+
+2: Test command: /opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3.12 "-I" "./omega/reference_python/verify_reference.py" "./linux/cw_refdump" "./linux/refdump"
+2: Working Directory: ./linux
+2: Test timeout computed to be: 10000000
+2: reference dump written to ./linux/refdump
+2: PASS autocorrelation: max rel err 5.20e-15
+2: PASS levinson_vs_scipy_solve_toeplitz: max abs err 3.50e-14
+2: PASS burg_single_segment: max abs err 2.33e-15
+2: PASS burg_two_segments: max abs err 3.00e-15
+2: PASS forward_prediction_error: max abs err 2.22e-16
+2: PASS backward_prediction_error: max abs err 2.22e-16
+2: PASS lsar_gap_4000_1: max abs err 1.39e-17 (rel 2.85e-16), model err 5.83e-16
+2: PASS lsar_gap_5000_7: max abs err 1.39e-16 (rel 8.80e-16), model err 5.55e-16
+2: PASS lsar_gap_6000_33: max abs err 1.05e-15 (rel 1.34e-14), model err 1.11e-15
+2: PASS lsar_gap_0_5: max abs err 5.33e-15 (rel 1.90e-15), model err 3.33e-16
+2: PASS lsar_gap_8187_5: max abs err 4.30e-16 (rel 9.48e-15), model err 6.66e-16
+2: PASS power_spectrum_vs_numpy_rfft: max rel err 4.71e-16
+2: PASS wav_pcm16_scipy_read: rate 48000, shape (4096, 2)
+2: PASS wav_pcm24_scipy_read: rate 48000, shape (4096, 2)
+2: PASS wav_float32_scipy_read: rate 48000, dtype float32
+2: 
+2: 15/15 independent reference checks passed
+2/3 Test #2: python_independent_reference .....   Passed    0.30 sec
+test 3
+    Start 3: studio_model_playback_media
+
+3: Test command: ./linux/studio_tests
+3: Working Directory: ./linux
+3: Test timeout computed to be: 10000000
+3: [ RUN  ] playback_silence_when_nothing_loaded
+3: [  OK  ] playback_silence_when_nothing_loaded
+3: [ RUN  ] playback_unity_gain_bit_exact_after_fade_in
+3:     samples not bit-exact after the 10 ms fade-in: 0
+3: [  OK  ] playback_unity_gain_bit_exact_after_fade_in
+3: [ RUN  ] playback_stopped_outputs_silence_and_holds_position
+3: [  OK  ] playback_stopped_outputs_silence_and_holds_position
+3: [ RUN  ] playback_ab_switch_is_click_free_crossfade
+3:     largest sample step across the switch 0.00685 (sine alone 0.00654, hard cut would be ~1.0)
+3: [  OK  ] playback_ab_switch_is_click_free_crossfade
+3: [ RUN  ] playback_unavailable_source_waits_until_published
+3: [  OK  ] playback_unavailable_source_waits_until_published
+3: [ RUN  ] playback_removed_sources_are_exact_difference_with_boost
+3:     +12 dB removed-listen boost max error 1.49e-08
+3: [  OK  ] playback_removed_sources_are_exact_difference_with_boost
+3: [ RUN  ] playback_seek_while_playing_fades_and_lands_exactly
+3:     largest step across a seek 0.01178 (sine alone 0.01178)
+3: [  OK  ] playback_seek_while_playing_fades_and_lands_exactly
+3: [ RUN  ] playback_pause_fades_out_and_freezes_position
+3: [  OK  ] playback_pause_fades_out_and_freezes_position
+3: [ RUN  ] playback_end_of_song_stops_and_rewinds
+3: [  OK  ] playback_end_of_song_stops_and_rewinds
+3: [ RUN  ] playback_loop_stays_inside_region
+3:     loop 1.0-1.5 s: position stayed in 1.0000-1.4801 s over 2 s of playback
+3: [  OK  ] playback_loop_stays_inside_region
+3: [ RUN  ] playback_mono_track_feeds_both_outputs_and_monitor_gain
+3: [  OK  ] playback_mono_track_feeds_both_outputs_and_monitor_gain
+3: [ RUN  ] playback_meters_follow_output
+3:     meter peak 0.5000 rms 0.3536 (sine 0.5 -> rms 0.3536)
+3: [  OK  ] playback_meters_follow_output
+3: [ RUN  ] playback_unpublishing_listened_source_falls_back_to_before
+3: [  OK  ] playback_unpublishing_listened_source_falls_back_to_before
+3: [ RUN  ] session_overview_matches_brute_force
+3: [  OK  ] session_overview_matches_brute_force
+3: [ RUN  ] session_renders_both_presets_in_background_and_publishes
+3:     Gentle: ready in 0.98 s, removed -38.6 dB re song, out peak -6.90 dBFS, back-off 0, difference check PASS
+3:     Deep: ready in 0.86 s, removed -27.9 dB re song, out peak -7.01 dBFS, back-off 0, difference check PASS
+3: [  OK  ] session_renders_both_presets_in_background_and_publishes
+3: [ RUN  ] session_export_writes_clean_difference_and_report
+3:     exported clean vs played track: 0 differing samples; clean + difference vs original: max error 1.82e-09
+3: [  OK  ] session_export_writes_clean_difference_and_report
+3: [ RUN  ] session_opening_new_song_discards_running_render
+3: [  OK  ] session_opening_new_song_discards_running_render
+3: [ RUN  ] session_parallel_renders_when_allowed
+3: [  OK  ] session_parallel_renders_when_allowed
+3: [ RUN  ] omega_explicit_scan_approval_export
+3: [  OK  ] omega_explicit_scan_approval_export
+3: [ RUN  ] omega_silent_rates_and_neutral
+3: [  OK  ] omega_silent_rates_and_neutral
+3: [ RUN  ] omega_tile_boundary_and_cancel
+3: [  OK  ] omega_tile_boundary_and_cancel
+3: [ RUN  ] omega_abx_hidden_assignment
+3: [  OK  ] omega_abx_hidden_assignment
+3: [ RUN  ] media_wav_import_is_bit_exact
+3: [  OK  ] media_wav_import_is_bit_exact
+3: [ RUN  ] media_flac_import_matches_wav_bit_exact
+3:     FLAC vs WAV differing samples: 0 of 24000
+3: [  OK  ] media_flac_import_matches_wav_bit_exact
+3: [ RUN  ] media_mp3_import_decodes_level_and_length
+3:     MP3 length error 0.0000 s, level error -0.264 dB
+3: [  OK  ] media_mp3_import_decodes_level_and_length
+3: [ RUN  ] media_rejects_unknown_types_and_missing_files
+3: [  OK  ] media_rejects_unknown_types_and_missing_files
+3: [ RUN  ] media_utf8_paths_round_trip
+3: [  OK  ] media_utf8_paths_round_trip
+3: [ RUN  ] media_null_output_device_drives_engine
+3:     backend 'Null', device 'NULL Playback Device', 48000 Hz, period 480 frames
+3: [  OK  ] media_null_output_device_drives_engine
+3: 
+3: 28 test cases, 203 checks, 0 failed checks, 0 failed cases
+3/3 Test #3: studio_model_playback_media ......   Passed    7.52 sec
+
+100% tests passed out of 3
+
+Total Test time (real) =  81.47 sec

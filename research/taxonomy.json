@@ -1,0 +1,252 @@
+[
+ {
+  "id": 1,
+  "name": "Sample impulse",
+  "status": "hypothesis"
+ },
+ {
+  "id": 2,
+  "name": "Digital click",
+  "status": "hypothesis"
+ },
+ {
+  "id": 3,
+  "name": "Electrical pop",
+  "status": "hypothesis"
+ },
+ {
+  "id": 4,
+  "name": "LF burst",
+  "status": "hypothesis"
+ },
+ {
+  "id": 5,
+  "name": "Crackle",
+  "status": "hypothesis"
+ },
+ {
+  "id": 6,
+  "name": "Repetitive tick",
+  "status": "hypothesis"
+ },
+ {
+  "id": 7,
+  "name": "Discontinuity",
+  "status": "hypothesis"
+ },
+ {
+  "id": 8,
+  "name": "Hard clipping",
+  "status": "hypothesis"
+ },
+ {
+  "id": 9,
+  "name": "Soft clipping",
+  "status": "hypothesis"
+ },
+ {
+  "id": 10,
+  "name": "Saturation",
+  "status": "hypothesis"
+ },
+ {
+  "id": 11,
+  "name": "Aliasing",
+  "status": "hypothesis"
+ },
+ {
+  "id": 12,
+  "name": "Spectral imaging",
+  "status": "hypothesis"
+ },
+ {
+  "id": 13,
+  "name": "Quantization noise",
+  "status": "hypothesis"
+ },
+ {
+  "id": 14,
+  "name": "Pre-echo",
+  "status": "hypothesis"
+ },
+ {
+  "id": 15,
+  "name": "Post-echo",
+  "status": "hypothesis"
+ },
+ {
+  "id": 16,
+  "name": "Spectral hole",
+  "status": "hypothesis"
+ },
+ {
+  "id": 17,
+  "name": "Lost bandwidth",
+  "status": "hypothesis"
+ },
+ {
+  "id": 18,
+  "name": "Fizz",
+  "status": "hypothesis"
+ },
+ {
+  "id": 19,
+  "name": "Hiss",
+  "status": "hypothesis"
+ },
+ {
+  "id": 20,
+  "name": "Breath-like noise",
+  "status": "hypothesis"
+ },
+ {
+  "id": 21,
+  "name": "Metallic resonance",
+  "status": "hypothesis"
+ },
+ {
+  "id": 22,
+  "name": "Bird tones",
+  "status": "hypothesis"
+ },
+ {
+  "id": 23,
+  "name": "Musical noise",
+  "status": "hypothesis"
+ },
+ {
+  "id": 24,
+  "name": "Watery modulation",
+  "status": "hypothesis"
+ },
+ {
+  "id": 25,
+  "name": "Phase swirl",
+  "status": "hypothesis"
+ },
+ {
+  "id": 26,
+  "name": "Unstable harmonics",
+  "status": "hypothesis"
+ },
+ {
+  "id": 27,
+  "name": "Formant instability",
+  "status": "hypothesis"
+ },
+ {
+  "id": 28,
+  "name": "Robotic voice",
+  "status": "hypothesis"
+ },
+ {
+  "id": 29,
+  "name": "Sibilance",
+  "status": "hypothesis"
+ },
+ {
+  "id": 30,
+  "name": "Double voice",
+  "status": "hypothesis"
+ },
+ {
+  "id": 31,
+  "name": "Smeared attacks",
+  "status": "hypothesis"
+ },
+ {
+  "id": 32,
+  "name": "Missing transients",
+  "status": "hypothesis"
+ },
+ {
+  "id": 33,
+  "name": "Decorrelation",
+  "status": "hypothesis"
+ },
+ {
+  "id": 34,
+  "name": "Channel delay",
+  "status": "hypothesis"
+ },
+ {
+  "id": 35,
+  "name": "Phase distortion",
+  "status": "hypothesis"
+ },
+ {
+  "id": 36,
+  "name": "Texture loop",
+  "status": "hypothesis"
+ },
+ {
+  "id": 37,
+  "name": "Noise modulation",
+  "status": "hypothesis"
+ },
+ {
+  "id": 38,
+  "name": "Dropout",
+  "status": "hypothesis"
+ },
+ {
+  "id": 39,
+  "name": "Excess reverb",
+  "status": "hypothesis"
+ },
+ {
+  "id": 40,
+  "name": "Stem bleed",
+  "status": "hypothesis"
+ },
+ {
+  "id": 41,
+  "name": "Spectral modulation",
+  "status": "hypothesis"
+ },
+ {
+  "id": 42,
+  "name": "Excess air",
+  "status": "hypothesis"
+ },
+ {
+  "id": 43,
+  "name": "Background texture",
+  "status": "hypothesis"
+ },
+ {
+  "id": 44,
+  "name": "Frequency-dependent smear",
+  "status": "hypothesis"
+ },
+ {
+  "id": 45,
+  "name": "Harmonic break",
+  "status": "hypothesis"
+ },
+ {
+  "id": 46,
+  "name": "Stereo movement",
+  "status": "hypothesis"
+ },
+ {
+  "id": 47,
+  "name": "Pumping",
+  "status": "hypothesis"
+ },
+ {
+  "id": 48,
+  "name": "Timbre change",
+  "status": "hypothesis"
+ },
+ {
+  "id": 49,
+  "name": "Overlapping degradation",
+  "status": "hypothesis"
+ },
+ {
+  "id": 50,
+  "name": "Continuous degradation",
+  "status": "hypothesis"
+ }
+]

@@ -1,0 +1,92 @@
+#include "core/continuum/Survey.h"
+#include "engines/declick/DeclickEngine.h"
+#include "engines/gap/Gap.h"
+#include <algorithm>
+#include <cmath>
+#include <numbers>
+namespace cw::omega {
+clean::ChainReport restore(const AudioBuffer& x,const Survey& s,unsigned approval,clean::Preset preset,AudioBuffer& y,Control& ctl){
+    if(&x==&y||s.map.empty()||!s.hop||s.facts.sampleRate!=x.sampleRate()||s.facts.channels!=x.channels()||
+       s.map.size()!=(x.frames()+s.hop-1)/s.hop||(approval&~s.available))throw std::invalid_argument("Mismatched plan");
+    auto cfg=clean::presetSettings(preset);
+    clean::ChainReport rep;
+    rep.preset=cfg.presetName;
+    rep.requestedStrength=approval?cfg.strength:0;
+    y=x;
+    auto cancelled=[&]{if(ctl.stop)throw std::runtime_error("Cancelled. Original retained.");};
+    cancelled();
+    size_t fixed=0;
+    if(approval&Gap) for(auto& g:s.gaps){cancelled();fixed+=gap::fill(x,g,y);}
+    rep.stages.push_back({16,"Short gap / C",approval&Gap?"evaluated":"bypassed",{{"filled",double(fixed)}}});
+    if(approval&Impulse){
+        declick::DeclickEngine eng;
+        if(!eng.configure(x.sampleRate(),x.channels())||!eng.setParameter("strength",100))throw std::runtime_error("Invalid click settings");
+        eng.setBypassed(false);
+        DetectionResult d;
+        for(auto& e:s.facts.clicks.events)if(isRepairable(e)&&e.peakScore>=cfg.declickK){
+            bool conflict=false;
+            for(auto& g:s.gaps)if(g.channel==e.channel&&g.start<e.start+e.length+64&&e.start<g.start+g.length+64){conflict=true;break;}
+            if(conflict)continue;
+            // Restrict isolated bipolar derivative pairs to their center.
+            // If no isolated excursion dominates, abstain on this event.
+            const auto& v=x.channel(e.channel);
+            size_t best=0;
+            double score=0;
+            for(size_t i=std::max<size_t>(2,e.start);i<e.start+e.length && i+2<v.size();++i){
+                double l=v[i]-v[i-1],r=v[i]-v[i+1];
+                double local=std::max({1e-5,std::abs(v[i-1]-v[i-2]),std::abs(v[i+1]-v[i+2]),.5*std::abs(v[i+1]-v[i-1])});
+                double q=std::min(std::abs(l),std::abs(r))/local;
+                if(l*r>0&&q>8&&q>score){best=i;score=q;}
+            }
+            if(best){auto event=e;event.start=best;event.length=1;d.events.push_back(event);}
+        }
+        AudioBuffer z;
+        auto pr=eng.process(x,d,z);
+        if(!pr)throw std::runtime_error(pr.error());
+        for(int c=0;c<x.channels();++c)for(size_t i=0;i<x.frames();++i)
+            if(z.channel(c)[i]!=x.channel(c)[i]&&y.channel(c)[i]==x.channel(c)[i])y.channel(c)[i]=z.channel(c)[i];
+        rep.stages.push_back({1,"Impulse / C","evaluated",{{"events",double(pr->eventsRepaired)},{"minimum_score",cfg.declickK}}});
+    }
+    const size_t stride=s.hop*16,fade=s.hop;
+    const auto base=y;
+    cfg.enableStage[5]=false;
+    for(size_t a=0;a<x.frames();a+=stride){
+        cancelled();
+        size_t end=std::min(x.frames(),a+stride+fade);
+        unsigned bits=0;
+        for(size_t i=a;i<end;i+=s.hop)bits|=s.map[i/s.hop].flags;
+        bits&=approval&7;
+        ctl.percent=int(100*a/x.frames());
+        if(!bits)continue;
+        size_t lo=a? a-fade:0,hi=std::min(x.frames(),end+fade);
+        AudioBuffer tile(x.channels(),hi-lo,x.sampleRate()),z;
+        for(int c=0;c<x.channels();++c)std::copy_n(base.data(c)+lo,hi-lo,tile.data(c));
+        for(int k=0;k<3;++k)cfg.enableStage[2+k]=bool(bits&(1u<<k));
+        auto r=clean::runAutoChain(tile,cfg,z);
+        if(!r)throw std::runtime_error(r.error());
+        rep.backoffSteps+=r->backoffSteps;
+        rep.checks.insert(rep.checks.end(),r->checks.begin(),r->checks.end());
+        rep.usedStrength=std::max(rep.usedStrength,r->usedStrength);
+        for(int k=0;k<3;++k)rep.stageStrength[k]=std::max(rep.stageStrength[k],r->stageStrength[k]);
+        rep.stages.push_back({27,"Adaptive spectrum / B","evaluated",{{"first",double(a)},{"end",double(end)},{"bits",double(bits)},{"haze",r->stageStrength[0]},{"ess",r->stageStrength[1]},{"ring",r->stageStrength[2]}}});
+        for(size_t i=a;i<end;++i){
+            double w=1;
+            if(a&&i<a+fade)w=.5-.5*std::cos(std::numbers::pi*double(i-a)/double(fade));
+            if(i>=a+stride)w=.5+.5*std::cos(std::numbers::pi*double(i-a-stride)/double(fade));
+            for(int c=0;c<x.channels();++c)y.channel(c)[i]+=w*(z.channel(c)[i-lo]-tile.channel(c)[i-lo]);
+        }
+    }
+    double energy=0,diff=0,pk=0;
+    for(int c=0;c<x.channels();++c)for(size_t i=0;i<x.frames();++i){
+        double v=y.channel(c)[i],u=x.channel(c)[i];
+        if(!std::isfinite(v))throw std::runtime_error("Non-finite candidate rejected");
+        energy+=u*u;diff+=(v-u)*(v-u);pk=std::max(pk,std::abs(v));
+    }
+    if(diff>.04*energy)throw std::runtime_error("Total correction exceeded experimental energy budget. Try fewer stages.");
+    rep.outputPeakDbfs=20*std::log10(std::max(pk,1e-20));
+    rep.notes.push_back("Experimental. No mastering or neural generation. Approved bits "+std::to_string(approval)+". Difference includes musical changes.");
+    rep.notes.push_back("Correction energy / source energy = "+std::to_string(diff/std::max(energy,1e-30)));
+    ctl.percent=100;
+    return rep;
+}
+}

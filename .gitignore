@@ -1,0 +1,11 @@
+build*/
+*.cwtmp
+__pycache__/
+tests/data/real_suno/
+*.wav
+*.flac
+*.mp3
+*.pdb
+*.exe
+*.abx.csv
+*.omega-scan.json

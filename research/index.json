@@ -1,0 +1,85 @@
+{
+  "studies": [
+    {
+      "title": "Adaptive interpolation of discrete-time signals that can be modeled as autoregressive processes",
+      "url": "https://doi.org/10.1109/TASSP.1986.1164824",
+      "status": "mathematical basis for existing AR code, independent tests in reference_python"
+    },
+    {
+      "title": "Maximum Entropy Spectral Analysis. SEP-6 (1975) | Stanford Earth imaging Project",
+      "url": "https://sep.sites.stanford.edu/publications/theses/maximum-entropy-spectral-analysis-sep-6-1975",
+      "status": "mathematical basis for existing AR code, independent tests in reference_python"
+    },
+    {
+      "title": "Digital Audio Restoration | Springer Nature Link",
+      "url": "https://link.springer.com/book/10.1007/978-1-4471-1561-8",
+      "status": "located only, not adopted or licensed"
+    },
+    {
+      "title": "Automatic Detection and Removal of Impulsive Noise in Audio Signals",
+      "url": "https://www.ipol.im/pub/art/2015/64/article_lr.pdf#page=1",
+      "status": "located only, not adopted or licensed"
+    },
+    {
+      "title": "Interpolation of Missing Samples in Audio Signals Based on Autoregressive Modeling",
+      "url": "https://www.ipol.im/pub/art/2018/23/revisions/2022-01-01/article.pdf#page=15",
+      "status": "located only, not adopted or licensed"
+    },
+    {
+      "title": "Audio Inpainting – Prof. Amir Adler",
+      "url": "https://sites.mit.edu/amiradler/biblio/audio-inpainting/",
+      "status": "located only, not adopted or licensed"
+    },
+    {
+      "title": "Audio Declipping",
+      "url": "https://rajmic.github.io/declipping2020/",
+      "status": "located only, not adopted or licensed"
+    },
+    {
+      "title": "GitHub - rajmic/declipping2020_codes: Codes and data coming with article \"A Survey and an Extensive Evaluation of Popular Audio Declipping Methods\", and others closely related · GitHub",
+      "url": "https://github.com/rajmic/declipping2020_codes",
+      "status": "located only, not adopted or licensed"
+    },
+    {
+      "title": "GitHub - eloimoliner/CQTdiff: Official repository of the paper \"Solving Audio Inverse Problems with a Diffusion Model\", submitted to ICASSP 23 · GitHub",
+      "url": "https://github.com/eloimoliner/CQTdiff",
+      "status": "located only, not adopted or licensed"
+    },
+    {
+      "title": "GitHub - NVIDIA/diffusion-audio-restoration: Audio-to-Audio Schrodinger Bridges is a diffusion-based audio restoration model for bandwidth extension and inpainting. · GitHub",
+      "url": "https://github.com/NVIDIA/diffusion-audio-restoration",
+      "status": "located only, not adopted or licensed"
+    },
+    {
+      "title": "GitHub - AMAAI-Lab/SonicMaster: SonicMaster: Towards Controllable All-in-One Music Restoration and Mastering · GitHub",
+      "url": "https://github.com/AMAAI-Lab/SonicMaster",
+      "status": "located only, not adopted or licensed"
+    },
+    {
+      "title": "MSRBench: A Benchmarking Dataset for Music Source Restoration",
+      "url": "https://arxiv.org/abs/2510.10995",
+      "status": "located only, not adopted or licensed"
+    },
+    {
+      "title": "MSRChallenge/2025TestSet · Datasets at Hugging Face",
+      "url": "https://huggingface.co/datasets/MSRChallenge/2025TestSet",
+      "status": "located only, not adopted or licensed"
+    },
+    {
+      "title": "BS.1534 : Method for the subjective assessment of intermediate quality level of audio systems",
+      "url": "https://www.itu.int/rec/R-REC-BS.1534/en",
+      "status": "located only, not adopted or licensed"
+    },
+    {
+      "title": "BS.1770 : Algorithms to measure audio programme loudness and true-peak audio level",
+      "url": "https://www.itu.int/rec/R-REC-BS.1770/en",
+      "status": "located only, not adopted or licensed"
+    }
+  ],
+  "engines": {
+    "engines/declick": "Janssen and Burg, see docs/RESEARCH_MANIFEST.md",
+    "engines/gap": "Janssen, Burg and local agreement rule",
+    "engines/clean": "First-party heuristics. No published equivalence claimed.",
+    "core/continuum": "First-party experimental gates and residual overlap-add"
+  }
+}

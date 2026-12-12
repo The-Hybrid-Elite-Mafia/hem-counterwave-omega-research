@@ -1,0 +1,8 @@
+name,source,status
+MUSDB18-HQ,https://sigsep.github.io/datasets/musdb.html,track restrictions - excluded
+MedleyDB,https://medleydb.weebly.com/downloads.html,noncommercial research - excluded
+SQAM,https://tech.ebu.ch/news/ebu-cds-now-online-31oct08,redistribution unresolved - excluded
+NSynth,https://magenta.tensorflow.org/datasets/nsynth,rights review incomplete - excluded
+MSRBench,https://arxiv.org/abs/2510.10995,paper only - excluded
+MusicNet,,rights review pending - excluded
+FYI,repository d1a60d9,development only - one recording group - no ground truth - no redistribution

@@ -1,0 +1,18 @@
+{
+  "preset": "Gentle Clean",
+  "requested_strength": 0.6,
+  "used_strength": 0,
+  "stage_strengths": [0, 0, 0],
+  "backoff_steps": 0,
+  "mastering_bypassed": true,
+  "output_peak_dbfs": -1.0554779,
+  "difference_checks": [],
+  "stages": [
+    {"stage": 16, "name": "Short gap / C", "status": "evaluated", "filled": 90},
+    {"stage": 1, "name": "Impulse / C", "status": "evaluated", "events": 45, "minimum_score": 12}
+  ],
+  "notes": [
+    "Experimental. No mastering or neural generation. Approved bits 24. Difference includes musical changes.",
+    "Correction energy / source energy = 0.000060"
+  ]
+}

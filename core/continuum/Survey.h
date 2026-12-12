@@ -1,0 +1,25 @@
+#pragma once
+#include "core/analysis/SongAnalyzer.h"
+#include "engines/clean/AutoChain.h"
+#include <atomic>
+namespace cw::omega {
+enum Work : unsigned { Haze=1, Ess=2, Ring=4, Impulse=8, Gap=16 };
+struct Cell {
+    size_t start=0;
+    double high=0, flat=0, prominence=0, correlation=0;
+    unsigned flags=0;
+    double bands[16]{};
+};
+struct Survey {
+    AnalysisReport facts;
+    std::vector<Cell> map;
+    std::vector<DetectedEvent> gaps;
+    unsigned available=0;
+    size_t hop=0;
+    std::string json() const;
+};
+struct Control { std::atomic<bool> stop{false}; std::atomic<int> percent{0}; };
+Survey scan(const AudioBuffer&,const std::string&,Control&);
+std::string explain(const Survey&,std::string);
+clean::ChainReport restore(const AudioBuffer&,const Survey&,unsigned,clean::Preset,AudioBuffer&,Control&);
+}

@@ -1,0 +1,71 @@
+[ RUN  ] playback_silence_when_nothing_loaded
+[  OK  ] playback_silence_when_nothing_loaded
+[ RUN  ] playback_unity_gain_bit_exact_after_fade_in
+    samples not bit-exact after the 10 ms fade-in: 0
+[  OK  ] playback_unity_gain_bit_exact_after_fade_in
+[ RUN  ] playback_stopped_outputs_silence_and_holds_position
+[  OK  ] playback_stopped_outputs_silence_and_holds_position
+[ RUN  ] playback_ab_switch_is_click_free_crossfade
+    largest sample step across the switch 0.00685 (sine alone 0.00654, hard cut would be ~1.0)
+[  OK  ] playback_ab_switch_is_click_free_crossfade
+[ RUN  ] playback_unavailable_source_waits_until_published
+[  OK  ] playback_unavailable_source_waits_until_published
+[ RUN  ] playback_removed_sources_are_exact_difference_with_boost
+    +12 dB removed-listen boost max error 1.49e-08
+[  OK  ] playback_removed_sources_are_exact_difference_with_boost
+[ RUN  ] playback_seek_while_playing_fades_and_lands_exactly
+    largest step across a seek 0.01178 (sine alone 0.01178)
+[  OK  ] playback_seek_while_playing_fades_and_lands_exactly
+[ RUN  ] playback_pause_fades_out_and_freezes_position
+[  OK  ] playback_pause_fades_out_and_freezes_position
+[ RUN  ] playback_end_of_song_stops_and_rewinds
+[  OK  ] playback_end_of_song_stops_and_rewinds
+[ RUN  ] playback_loop_stays_inside_region
+    loop 1.0-1.5 s: position stayed in 1.0000-1.4801 s over 2 s of playback
+[  OK  ] playback_loop_stays_inside_region
+[ RUN  ] playback_mono_track_feeds_both_outputs_and_monitor_gain
+[  OK  ] playback_mono_track_feeds_both_outputs_and_monitor_gain
+[ RUN  ] playback_meters_follow_output
+    meter peak 0.5000 rms 0.3536 (sine 0.5 -> rms 0.3536)
+[  OK  ] playback_meters_follow_output
+[ RUN  ] playback_unpublishing_listened_source_falls_back_to_before
+[  OK  ] playback_unpublishing_listened_source_falls_back_to_before
+[ RUN  ] session_overview_matches_brute_force
+[  OK  ] session_overview_matches_brute_force
+[ RUN  ] session_renders_both_presets_in_background_and_publishes
+    Gentle: ready in 24.13 s, removed -38.6 dB re song, out peak -6.90 dBFS, back-off 0, difference check PASS
+    Deep: ready in 22.25 s, removed -27.9 dB re song, out peak -7.01 dBFS, back-off 0, difference check PASS
+[  OK  ] session_renders_both_presets_in_background_and_publishes
+[ RUN  ] session_export_writes_clean_difference_and_report
+    exported clean vs played track: 0 differing samples; clean + difference vs original: max error 1.82e-09
+[  OK  ] session_export_writes_clean_difference_and_report
+[ RUN  ] session_opening_new_song_discards_running_render
+[  OK  ] session_opening_new_song_discards_running_render
+[ RUN  ] session_parallel_renders_when_allowed
+[  OK  ] session_parallel_renders_when_allowed
+[ RUN  ] omega_explicit_scan_approval_export
+[  OK  ] omega_explicit_scan_approval_export
+[ RUN  ] omega_silent_rates_and_neutral
+[  OK  ] omega_silent_rates_and_neutral
+[ RUN  ] omega_tile_boundary_and_cancel
+[  OK  ] omega_tile_boundary_and_cancel
+[ RUN  ] omega_abx_hidden_assignment
+[  OK  ] omega_abx_hidden_assignment
+[ RUN  ] media_wav_import_is_bit_exact
+[  OK  ] media_wav_import_is_bit_exact
+[ RUN  ] media_flac_import_matches_wav_bit_exact
+    FLAC vs WAV differing samples: 0 of 24000
+[  OK  ] media_flac_import_matches_wav_bit_exact
+[ RUN  ] media_mp3_import_decodes_level_and_length
+    MP3 length error 0.0000 s, level error -0.264 dB
+[  OK  ] media_mp3_import_decodes_level_and_length
+[ RUN  ] media_rejects_unknown_types_and_missing_files
+[  OK  ] media_rejects_unknown_types_and_missing_files
+[ RUN  ] media_utf8_paths_round_trip
+[  OK  ] media_utf8_paths_round_trip
+[ RUN  ] media_null_output_device_drives_engine
+    backend 'Null', device 'NULL Playback Device', 48000 Hz, period 480 frames
+[  OK  ] media_null_output_device_drives_engine
+
+28 test cases, 203 checks, 0 failed checks, 0 failed cases
+Sanitized Studio run preceded final stage-report metadata fix. Debug ASan and UBSan, leak detection off.
