@@ -295,3 +295,28 @@ TEST(individual_residual_slots_follow_original_clock) {
         start+=1024;
     }
 }
+
+#include "apps/studio/Spectrum.h"
+TEST(spectrum_antiphase_center_bin_and_residual_null) {
+    auto t=sineTrack(.1,3000.,1.);
+    for(size_t j=0;j<t.frames;j++)t.interleaved[2*j+1]=-t.interleaved[2*j];
+    Spectrum s;
+    s.advance(&t,nullptr,.04,.02,1);
+    const int bin=64*Spectrum::rows/512;
+    const size_t peak=4*((Spectrum::rows-bin-1)*Spectrum::cols);
+    CHECK(s.pixels[peak]==255);
+    CHECK(s.pixels[peak+1]>249);
+    CHECK(s.completed==1);
+    s.advance(&t,&t,.04,.02,2);
+    CHECK(s.completed==2);
+    for(int i=0;i<Spectrum::rows;i++){
+        size_t offset=4*i*Spectrum::cols;
+        CHECK(s.pixels[offset]==5);
+        CHECK(s.pixels[offset+1]==10);
+        CHECK(s.pixels[offset+2]==15);
+        CHECK(s.pixels[offset+3]==255);
+    }
+    s.advance(&t,nullptr,0.,.001,1);
+    CHECK(s.completed==1);
+    CHECK(s.pixels[peak+7]==0);
+}

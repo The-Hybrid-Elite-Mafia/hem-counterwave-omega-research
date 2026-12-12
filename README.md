@@ -1,9 +1,11 @@
 # HEM CounterWave — Omega Continuum
-**Hybrid Elite Mafia Audio Sciences • Research Edition 0.4.0 • Experimental**
+**Hybrid Elite Mafia Audio Sciences • Research Edition 0.5.0 • Experimental**
 
 Independent continuation of [hem-counterwave](https://github.com/The-Hybrid-Elite-Mafia/hem-counterwave) at d1a60d9cd37dea971c8e8b7f2998f75eb8b9e3b8. Original copyright retained. This repository has a new history. Private music is excluded. Historical reports, STATUS and UPSTREAM describe earlier experiments, not release claims.
 
 ## Studio quick start
+
+See [Hardware view](docs/HARDWARE.md) for the optional panel, controls and spectral display.
 
 1. Extract the entire Windows ZIP into a new folder and run HEM_CounterWave_Studio.exe. This unsigned x64 cross-build has not been launched on Windows by its builder. A working OpenGL driver and system audio output are required.
 2. Drop a WAV, FLAC or MP3 onto Studio. Import leaves repairs off. Press Space for playback.

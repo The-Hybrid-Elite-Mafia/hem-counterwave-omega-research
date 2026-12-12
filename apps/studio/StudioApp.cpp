@@ -29,6 +29,8 @@
 #include <GLFW/glfw3native.h>
 #endif
 
+#include "apps/studio/Hardware.h"
+#include "apps/studio/Spectrum.h"
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -119,6 +121,7 @@ class StudioApp {
 public:
     StudioApp(GLFWwindow* w, float scale, Options opt) : win_(w), s_(scale), opt_(std::move(opt)) {}
 
+    void loadPanel(const std::filesystem::path& dir){panel_.load(dir/"Omega.panel");}
     void loadFonts() {
         ImGuiIO& io = ImGui::GetIO();
         ImFontGlyphRangesBuilder rb;
@@ -173,7 +176,7 @@ public:
 
     bool busy() const {
         auto rendering = [&](Preset p) { const auto st = session_.render(p).state; return st == RenderState::Running || st == RenderState::Queued; };
-        return session_.scanning() || engine_.isPlaying() || rendering(Preset::GentleClean) || rendering(Preset::DeepClean) || !pendingOpen_.empty() || openingFrames_ > 0;
+        return (panel_.plate&&!compact_&&spec_.track&&spec_.completed<Spectrum::cols) || session_.scanning() || engine_.isPlaying() || rendering(Preset::GentleClean) || rendering(Preset::DeepClean) || !pendingOpen_.empty() || openingFrames_ > 0;
     }
 
     void frame() {
@@ -226,9 +229,16 @@ public:
         ImGui::PopStyleVar();
 
         const float W = vp->Size.x, H = vp->Size.y;
+        if(panel_.plate&&!compact_&&W>=1088*s_&&H>=612*s_){
+            console(W,H);ImGui::End();return;
+        }
         const float pad = 12.0f * s_;
         const float headerH = 64.0f * s_, songH = 54.0f * s_, statusH = 28.0f * s_, reportH = 190.0f * s_, transportH = 112.0f * s_;
         drawHeader(W, headerH);
+        if(panel_.plate&&compact_){
+            ImGui::SetCursorPos({W*.5f-50*s_,14*s_});
+            if(ImGui::Button("HARDWARE"))compact_=false;
+        }
 
         ImGui::SetCursorPos(ImVec2(pad, headerH + pad * 0.5f));
         drawSongBar(W - 2 * pad, songH);
@@ -257,6 +267,7 @@ public:
     }
 
     void shutdown() {
+        panel_.release();glDeleteTextures(1,&heat_);
         engine_.pause();
         output_.close();
         session_.closeSong();
@@ -286,6 +297,8 @@ private:
         engine_.setFadeMilliseconds(10.0);
         engine_.setLoop(false, 0.0, 0.0);
         loopOn_ = false;
+        loopA_=loopB_=0;spec_.track=nullptr;
+        for(int c=0;c<2;++c)peakHold_[c]=peakDisp_[c]=rmsDisp_[c]=0;
         viewStart_ = 0.0;
         viewLen_ = session_.song().durationSeconds;
         openOutput();
@@ -349,8 +362,8 @@ private:
         const ImGuiKey keys[kTransportCount] = {ImGuiKey_1, ImGuiKey_2, ImGuiKey_3, ImGuiKey_4, ImGuiKey_5, ImGuiKey_6, ImGuiKey_7};
         for (int i = 0; i < kTransportCount; ++i)
             if (ImGui::IsKeyPressed(keys[i], false)) selectSource(static_cast<Source>(i));
-        if (ImGui::IsKeyPressed(ImGuiKey_LeftArrow)) engine_.seekSeconds(engine_.positionSeconds() - 5.0);
-        if (ImGui::IsKeyPressed(ImGuiKey_RightArrow)) engine_.seekSeconds(engine_.positionSeconds() + 5.0);
+        if (!io.KeyShift && !ImGui::IsAnyItemActive() && ImGui::IsKeyPressed(ImGuiKey_LeftArrow)) engine_.seekSeconds(engine_.positionSeconds() - 5.0);
+        if (!io.KeyShift && !ImGui::IsAnyItemActive() && ImGui::IsKeyPressed(ImGuiKey_RightArrow)) engine_.seekSeconds(engine_.positionSeconds() + 5.0);
     }
 
     void openDialog() {
@@ -658,8 +671,8 @@ private:
         const float aw = ImGui::GetContentRegionAvail().x;
         const float ah = ImGui::GetContentRegionAvail().y;
         const float rulerH = 20 * s_, scrollH = 10 * s_, gap = 6 * s_;
-        const float removedH = std::max(40.0f * s_, (ah - rulerH - scrollH) * 0.17f);
-        const float mainH = ah - rulerH - scrollH - 2 * removedH - 3 * gap;
+        const float removedH = std::max(16.0f * s_, (ah - rulerH - scrollH) * 0.17f);
+        const float mainH = std::max(12.f,ah - rulerH - scrollH - 2 * removedH - 3 * gap);
         const ImVec2 ra(origin.x, origin.y), rb(origin.x + aw, origin.y + rulerH);
         const ImVec2 ma(origin.x, rb.y), mb(origin.x + aw, rb.y + mainH);
         const ImVec2 ga(origin.x, mb.y + gap), gb(origin.x + aw, mb.y + gap + removedH);
@@ -902,17 +915,17 @@ private:
             if(ImGui::BeginTabItem("FINDINGS")){
                 ImGui::BeginChild("##diagnosis");
                 ImGui::SetNextItemWidth(-1);
-                ImGui::InputTextWithHint("##symptoms","Describe what sounds wrong, e.g. metallic cymbals or clicking",issue_,sizeof issue_);
+                ImGui::InputTextWithHint("##symptoms","Describe the sound, e.g. clicking",issue_,sizeof issue_);
                 if(auto plan=session_.survey()){
                     ImGui::TextWrapped("%s",omega::explain(*plan,issue_).c_str());
                     for(auto& text:plan->facts.plainEnglish)ImGui::TextWrapped("%s",text.c_str());
                     ImGui::TextWrapped("Broad peaks can be instruments. Clicks can be pick attacks. Gaps can be intentional stops. Compare residuals for lost music.");
-                }else ImGui::TextUnformatted("Analyze to investigate. Descriptions alone never enable repairs.");
+                }else ImGui::TextWrapped("Analyze to investigate. Descriptions alone never enable repairs.");
                 ImGui::EndChild();
                 ImGui::EndTabItem();
             }
-            if(auto plan=session_.survey();plan&&ImGui::BeginTabItem("SONG MAP")){
-                ImGui::TextUnformatted("Relative band energy   /   orange marks review windows   /   click to seek");
+            if(auto plan=session_.survey();plan&&ImGui::BeginTabItem("MAP")){
+                ImGui::TextWrapped("Relative band energy   /   orange marks review windows   /   click to seek");
                 auto pos=ImGui::GetCursorScreenPos();
                 float width=ImGui::GetContentRegionAvail().x, height=std::max(20.f,ImGui::GetContentRegionAvail().y-5);
                 auto dl=ImGui::GetWindowDrawList();
@@ -932,11 +945,11 @@ private:
                 ImGui::EndTabItem();
             }
             for (auto p : {Preset::GentleClean, Preset::DeepClean}) {
-                if (ImGui::BeginTabItem(p == Preset::GentleClean ? "GENTLE CLEAN REPORT" : "DEEP CLEAN REPORT")) {
+                if (ImGui::BeginTabItem(p == Preset::GentleClean ? "LIGHT" : "DEEP")) {
                     const RenderView v = session_.render(p);
                     ImGui::BeginChild("##rtext", ImVec2(0, 0), ImGuiChildFlags_None);
                     ImGui::PushFont(small_);
-                    if (v.state == RenderState::Ready) ImGui::TextUnformatted(v.reportText.c_str());
+                    if (v.state == RenderState::Ready) ImGui::TextWrapped("%s",v.reportText.c_str());
                     else ImGui::TextColored(hem::toVec(hem::kTextDim), "%s", v.state == RenderState::Running ? "Rendering... the report appears here when it is done."
                                                                        : v.state == RenderState::Failed ? v.error.c_str() : "No render yet.");
                     ImGui::PopFont();
@@ -944,11 +957,11 @@ private:
                     ImGui::EndTabItem();
                 }
             }
-            if (ImGui::BeginTabItem("HOW TO USE")) {
+            if (ImGui::BeginTabItem("HELP")) {
                 ImGui::BeginChild("##help", ImVec2(0, 0), ImGuiChildFlags_None);
                 ImGui::PushFont(small_);
-                ImGui::TextUnformatted(
-                    "1. Drop a song (WAV, FLAC or MP3) onto the window, or press OPEN SONG.\n"
+                ImGui::TextWrapped(
+                    "1. Drop a song (WAV, FLAC or MP3) onto the window, or press Ctrl+O.\n"
                     "2. Analyze, review Findings, select work, approve one render. SPACE plays audio.\n"
                     "3. Press 1 BEFORE, 2 GENTLE, 3 DEEP to compare at the same spot. 4/5 = original minus result. 6/7 = result minus original.\n"
                     "4. Shift-drag over the waveform to loop a section; L turns the loop on/off. Mouse wheel zooms, double-click shows the whole song.\n"
@@ -977,6 +990,7 @@ private:
         dl->AddText(small_, small_->FontSize, ImVec2(b.x - kw - 14 * s_, a.y + (h - small_->FontSize) * 0.5f), hem::kTextDim, keys);
     }
 
+    #include "apps/studio/Console.inl"
     GLFWwindow* win_;
     float s_;
     Options opt_;
@@ -1056,6 +1070,10 @@ int main(int argc, char** argv) {
     }
     const int w = opt.width > 0 ? opt.width : 1600, h = opt.height > 0 ? opt.height : 940;
     if (opt.width > 0) glfwWindowHint(GLFW_SCALE_TO_MONITOR, GLFW_FALSE);
+    const GLFWvidmode* desktop=glfwGetPrimaryMonitor()?glfwGetVideoMode(glfwGetPrimaryMonitor()):nullptr;
+    if(desktop&&opt.width==0)scale=std::max(1.f,std::min({scale,float(desktop->width)/1088.f,(float(desktop->height)-100.f)/612.f}));
+    if(desktop&&opt.width==0&&(float(desktop->width)<float(w)*scale||float(desktop->height)<float(h+80)*scale))
+        glfwWindowHint(GLFW_MAXIMIZED,GLFW_TRUE);
     GLFWwindow* win = glfwCreateWindow(w, h, "HEM CounterWave Studio \xE2\x80\x94 Hybrid Elite Mafia", nullptr, nullptr);
     if (!win) {
 #ifdef _WIN32
@@ -1079,6 +1097,13 @@ int main(int argc, char** argv) {
     auto* app = new StudioApp(win, scale, opt);
     g_app = app;
     app->loadFonts();
+#ifdef _WIN32
+    wchar_t exePath[32768]{};
+    if(auto n=GetModuleFileNameW(nullptr,exePath,32768); n&&n<32768)
+        app->loadPanel(std::filesystem::path(exePath).parent_path());
+#else
+    app->loadPanel(std::filesystem::absolute(argv[0]).parent_path());
+#endif
     glfwSetDropCallback(win, dropCallback);
 
     int frameNo = 0;
