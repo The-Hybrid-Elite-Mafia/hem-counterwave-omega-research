@@ -5,7 +5,7 @@
 #include <cmath>
 #include <numbers>
 namespace cw::omega {
-clean::ChainReport restore(const AudioBuffer& x,const Survey& s,unsigned approval,clean::Preset preset,AudioBuffer& y,Control& ctl){
+clean::ChainReport restore(const AudioBuffer& x,const Survey& s,unsigned approval,clean::Preset preset,AudioBuffer& y,Control& ctl,residual::Ledger* ledger){
     if(&x==&y||s.map.empty()||!s.hop||s.facts.sampleRate!=x.sampleRate()||s.facts.channels!=x.channels()||
        s.map.size()!=(x.frames()+s.hop-1)/s.hop||(approval&~s.available))throw std::invalid_argument("Mismatched plan");
     auto cfg=clean::presetSettings(preset);
@@ -15,8 +15,15 @@ clean::ChainReport restore(const AudioBuffer& x,const Survey& s,unsigned approva
     y=x;
     auto cancelled=[&]{if(ctl.stop)throw std::runtime_error("Cancelled. Original retained.");};
     cancelled();
+    if(ledger)ledger->reset(x,approval);
     size_t fixed=0;
-    if(approval&Gap) for(auto& g:s.gaps){cancelled();fixed+=gap::fill(x,g,y);}
+    if(approval&Gap) for(auto& g:s.gaps){cancelled();
+        if(gap::fill(x,g,y)){
+            ++fixed;
+            if(ledger)for(size_t i=g.start;i<g.start+g.length;++i)
+                ledger->add(4,i*size_t(x.channels())+size_t(g.channel),y.channel(g.channel)[i]-x.channel(g.channel)[i]);
+        }
+    }
     rep.stages.push_back({16,"Short gap / C",approval&Gap?"evaluated":"bypassed",{{"filled",double(fixed)}}});
     if(approval&Impulse){
         declick::DeclickEngine eng;
@@ -44,7 +51,10 @@ clean::ChainReport restore(const AudioBuffer& x,const Survey& s,unsigned approva
         auto pr=eng.process(x,d,z);
         if(!pr)throw std::runtime_error(pr.error());
         for(int c=0;c<x.channels();++c)for(size_t i=0;i<x.frames();++i)
-            if(z.channel(c)[i]!=x.channel(c)[i]&&y.channel(c)[i]==x.channel(c)[i])y.channel(c)[i]=z.channel(c)[i];
+            if(z.channel(c)[i]!=x.channel(c)[i]&&y.channel(c)[i]==x.channel(c)[i]){
+                y.channel(c)[i]=z.channel(c)[i];
+                if(ledger)ledger->add(3,i*size_t(x.channels())+size_t(c),z.channel(c)[i]-x.channel(c)[i]);
+            }
         rep.stages.push_back({1,"Impulse / C","evaluated",{{"events",double(pr->eventsRepaired)},{"minimum_score",cfg.declickK}}});
     }
     const size_t stride=s.hop*16,fade=s.hop;
@@ -62,7 +72,8 @@ clean::ChainReport restore(const AudioBuffer& x,const Survey& s,unsigned approva
         AudioBuffer tile(x.channels(),hi-lo,x.sampleRate()),z;
         for(int c=0;c<x.channels();++c)std::copy_n(base.data(c)+lo,hi-lo,tile.data(c));
         for(int k=0;k<3;++k)cfg.enableStage[2+k]=bool(bits&(1u<<k));
-        auto r=clean::runAutoChain(tile,cfg,z);
+        clean::SpectralChanges changes;
+        auto r=clean::runAutoChain(tile,cfg,z,ledger?&changes:nullptr);
         if(!r)throw std::runtime_error(r.error());
         rep.backoffSteps+=r->backoffSteps;
         rep.checks.insert(rep.checks.end(),r->checks.begin(),r->checks.end());
@@ -73,7 +84,11 @@ clean::ChainReport restore(const AudioBuffer& x,const Survey& s,unsigned approva
             double w=1;
             if(a&&i<a+fade)w=.5-.5*std::cos(std::numbers::pi*double(i-a)/double(fade));
             if(i>=a+stride)w=.5+.5*std::cos(std::numbers::pi*double(i-a-stride)/double(fade));
-            for(int c=0;c<x.channels();++c)y.channel(c)[i]+=w*(z.channel(c)[i-lo]-tile.channel(c)[i-lo]);
+            for(int c=0;c<x.channels();++c){
+                y.channel(c)[i]+=w*(z.channel(c)[i-lo]-tile.channel(c)[i-lo]);
+                if(ledger)for(int k=0;k<3;++k)if(changes[k].frames())
+                    ledger->add(k,i*size_t(x.channels())+size_t(c),w*changes[k].channel(c)[i-lo]);
+            }
         }
     }
     double energy=0,diff=0,pk=0;
@@ -86,6 +101,10 @@ clean::ChainReport restore(const AudioBuffer& x,const Survey& s,unsigned approva
     rep.outputPeakDbfs=20*std::log10(std::max(pk,1e-20));
     rep.notes.push_back("Experimental. No mastering or neural generation. Approved bits "+std::to_string(approval)+". Difference includes musical changes.");
     rep.notes.push_back("Correction energy / source energy = "+std::to_string(diff/std::max(energy,1e-30)));
+    if(ledger){
+        ledger->verify(x,y);
+        rep.stages.push_back({25,"Engine sum versus float render","verified",{{"maximum_absolute_error",ledger->maxError}}});
+    }
     ctl.percent=100;
     return rep;
 }

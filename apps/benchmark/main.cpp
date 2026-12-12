@@ -24,7 +24,8 @@ int main(int argc,char** argv) try{
     };
     save("_scan.json",plan.json());
     AudioBuffer y;
-    auto r=omega::restore(x,plan,bits,clean::Preset::GentleClean,y,ctrl);
+    residual::Ledger ledger;
+    auto r=omega::restore(x,plan,bits,clean::Preset::GentleClean,y,ctrl,&ledger);
     save("_report.json",clean::toJson(r));
     auto write=[&](std::string suffix){
         EncodeReport report;
@@ -38,5 +39,10 @@ int main(int argc,char** argv) try{
     write("_difference");
     for(int c=0;c<x.channels();++c)for(auto& v:y.channel(c))v=-v;
     write("_added");
+    for(int k=0;k<residual::count;++k)if(!ledger.audio[k].empty()){
+        for(int c=0;c<x.channels();++c)for(size_t i=0;i<x.frames();++i)
+            y.channel(c)[i]=ledger.audio[k][i*size_t(x.channels())+size_t(c)];
+        write(std::string("_")+residual::tags[k]);
+    }
     std::cout<<clean::toPlainText(r);
 }catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}

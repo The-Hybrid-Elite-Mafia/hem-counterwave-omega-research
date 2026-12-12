@@ -274,3 +274,24 @@ TEST(playback_unpublishing_listened_source_falls_back_to_before) {
     CHECK(e.audibleSource() == Source::Before);
     CHECK(out[2399 * 2] == a.sample(4799, 0));
 }
+
+TEST(individual_residual_slots_follow_original_clock) {
+    PlaybackEngine e;
+    auto original=sineTrack(1,220,.4);
+    e.publish(Slot::Original,&original);
+    std::array<Track,10> parts;
+    e.setFadeMilliseconds(10);
+    e.play();
+    size_t start=0;
+    for(int k=0;k<10;++k){
+        const auto source=engineSource(k>=5,k%5);
+        CHECK(!e.sourceAvailable(source));
+        parts[k]=scaled(original,float(k+1)/32.f);
+        e.publish(engineSlot(source),&parts[k]);
+        CHECK(e.sourceAvailable(source));
+        e.selectSource(source);
+        auto audio=pull(e,1024);
+        CHECK(std::equal(audio.begin()+2*kFade,audio.end(),parts[k].interleaved.begin()+2*(start+kFade)));
+        start+=1024;
+    }
+}

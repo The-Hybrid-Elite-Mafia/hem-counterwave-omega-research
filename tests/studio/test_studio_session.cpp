@@ -204,16 +204,20 @@ TEST(omega_explicit_scan_approval_export){
     CHECK(!session.saveSurvey().has_value());
     CHECK(!session.approve(p,0)&&!session.approve(p,32));
     CHECK(session.render(p).state==RenderState::NotStarted);
-    CHECK(session.approve(p,16));
+    CHECK(session.approve(p,16,true));
     CHECK(session.waitForRenders(60));
     CHECK(engine.sourceAvailable(Source::GentleAdded));
     CHECK(!engine.sourceAvailable(Source::DeepAdded));
     auto paths=session.exportResult(p);
-    CHECK(paths&&paths->size()==6);
+    CHECK(paths&&paths->size()==7);
+    auto part=decodeSongFile(pathToUtf8(dir/"Proof_GENTLE_CLEAN_ENGINE_GAP.wav"));
+    CHECK(engine.sourceAvailable(engineSource(false,4)));
+    CHECK(!engine.sourceAvailable(engineSource(false,0)));
     CHECK(!session.exportResult(p));
     auto added=decodeSongFile(pathToUtf8(dir/"Proof_GENTLE_CLEAN_ADDED.wav"));
     auto diff=decodeSongFile(pathToUtf8(dir/"Proof_GENTLE_CLEAN_DIFFERENCE.wav"));
     CHECK(added&&diff);
+    CHECK(part&&added&&part->audio.channel(0)==added->audio.channel(0));
     if(added&&diff){
         size_t leaked=0,edited=0;
         for(size_t i=0;i<b.frames();++i){
@@ -272,4 +276,24 @@ TEST(omega_abx_hidden_assignment){
         n+=b;
     }
     CHECK(n>0&&n<20&&trial.correct==20&&!trial.ready());
+}
+
+TEST(residual_capture_neutrality_and_ledger_failure){
+    auto x=dirtySong(4.4);
+    omega::Control ctl;
+    auto plan=omega::scan(x,"",ctl);
+    // Force all spectral candidates to exercise overlapping accepted masks.
+    plan.available|=7;
+    for(auto& cell:plan.map) cell.flags|=7;
+    AudioBuffer captured,plain;
+    residual::Ledger ledger;
+    omega::restore(x,plan,7,clean::Preset::GentleClean,plain,ctl);
+    omega::restore(x,plan,7,clean::Preset::GentleClean,captured,ctl,&ledger);
+    for(int c=0;c<x.channels();++c)CHECK(captured.channel(c)==plain.channel(c));
+    CHECK(ledger.maxError<5e-7);
+    CHECK(ledger.audio[3].empty()&&ledger.audio[4].empty());
+    ledger.audio[1][10]+=.001f;
+    bool caught=false;
+    try{ledger.verify(x,captured);}catch(const std::runtime_error&){caught=true;}
+    CHECK(caught);
 }

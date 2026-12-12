@@ -161,7 +161,7 @@ public:
     }
 
     void applyAutomationView() {
-        if (opt_.select >= 1 && opt_.select <= kSourceCount) engine_.selectSource(static_cast<Source>(opt_.select - 1));
+        if (opt_.select >= 1 && opt_.select <= kTransportCount) engine_.selectSource(static_cast<Source>(opt_.select - 1));
         if (opt_.zoomA >= 0.0 && opt_.zoomB > opt_.zoomA) { viewStart_ = opt_.zoomA; viewLen_ = opt_.zoomB - opt_.zoomA; }
         if (opt_.loopA >= 0.0 && opt_.loopB > opt_.loopA) setLoop(true, opt_.loopA, opt_.loopB);
         if (opt_.seek >= 0.0) engine_.seekSeconds(opt_.seek);
@@ -289,7 +289,7 @@ private:
         viewStart_ = 0.0;
         viewLen_ = session_.song().durationSeconds;
         openOutput();
-        selected_=0; issue_[0]=0; lastSaved_.clear(); levelCache_.clear();
+        capture_=false; selected_=0; issue_[0]=0; lastSaved_.clear(); levelCache_.clear();
         boostDb_=monitorDb_=0; engine_.setMonitorGainDb(0);engine_.setRemovedBoostDb(0);
         engine_.seekSeconds(0);
         if(output_.isOpen())status("Original loaded. All repairs off. Analyze the song to review a plan.",false);
@@ -346,8 +346,8 @@ private:
         if (ImGui::IsKeyPressed(ImGuiKey_Home, false) || ImGui::IsKeyPressed(ImGuiKey_Enter, false)) engine_.seekSeconds(loopOn_ ? loopA_ : 0.0);
         if (ImGui::IsKeyPressed(ImGuiKey_L, false) && loopB_ > loopA_) setLoop(!loopOn_, loopA_, loopB_);
         if (ImGui::IsKeyPressed(ImGuiKey_O, false) && io.KeyCtrl) openDialog();
-        const ImGuiKey keys[kSourceCount] = {ImGuiKey_1, ImGuiKey_2, ImGuiKey_3, ImGuiKey_4, ImGuiKey_5, ImGuiKey_6, ImGuiKey_7};
-        for (int i = 0; i < kSourceCount; ++i)
+        const ImGuiKey keys[kTransportCount] = {ImGuiKey_1, ImGuiKey_2, ImGuiKey_3, ImGuiKey_4, ImGuiKey_5, ImGuiKey_6, ImGuiKey_7};
+        for (int i = 0; i < kTransportCount; ++i)
             if (ImGui::IsKeyPressed(keys[i], false)) selectSource(static_cast<Source>(i));
         if (ImGui::IsKeyPressed(ImGuiKey_LeftArrow)) engine_.seekSeconds(engine_.positionSeconds() - 5.0);
         if (ImGui::IsKeyPressed(ImGuiKey_RightArrow)) engine_.seekSeconds(engine_.positionSeconds() + 5.0);
@@ -498,7 +498,7 @@ private:
         switch (v.state) {
         case RenderState::NotStarted:
             ImGui::TextColored(hem::toVec(hem::kTextDim), "%s", session_.song().loaded ? "Not rendered." : "Waiting for a song.");
-            if(session_.survey()&&selected_&&session_.progress()<0&&hemButton(gentle?"APPROVE + RESTORE LIGHT":"APPROVE + RESTORE DEEP",ImVec2(-1,32*s_),false))session_.approve(p,selected_);
+            if(session_.survey()&&selected_&&session_.progress()<0&&hemButton(gentle?"APPROVE + RESTORE LIGHT":"APPROVE + RESTORE DEEP",ImVec2(-1,32*s_),false))session_.approve(p,selected_,capture_);
             break;
         case RenderState::Running: {
             ImGui::TextColored(hem::toVec(hem::kCyan), "Rendering...  %s", fmtTime(v.elapsedSeconds).c_str());
@@ -522,7 +522,7 @@ private:
         case RenderState::Failed:
             ImGui::PushTextWrapPos(0);
             ImGui::TextColored(hem::toVec(hem::kAmber), "Stopped: %s", v.error.c_str());
-            if(selected_&&session_.progress()<0&&ImGui::Button("Approve retry"))session_.approve(p,selected_);
+            if(selected_&&session_.progress()<0&&ImGui::Button("Approve retry"))session_.approve(p,selected_,capture_);
             ImGui::PopTextWrapPos();
             break;
         case RenderState::Ready: {
@@ -538,6 +538,11 @@ private:
             if (hemButton(gentle ? "LISTEN  [2]" : "LISTEN  [3]", ImVec2(bw, 30 * s_), cur == listen)) selectSource(listen);
             ImGui::SameLine();
             if (hemButton(gentle ? "REMOVED  [4]" : "REMOVED  [5]", ImVec2(bw, 30 * s_), cur == removed, true, hem::kAmber)) selectSource(removed);
+            for(int k=0;k<residual::count;++k){
+                const auto src=engineSource(!gentle,k);
+                if(!engine_.sourceAvailable(src))continue;
+                if(hemButton(sourceLabel(src),ImVec2(-1,25*s_),cur==src,true,hem::kAmber))selectSource(src);
+            }
             if(session_.progress()<0&&output_.isOpen()&&ImGui::Button("ABX listening test")){
                 comparison_=listen;
                 trial_=listening::Trial(unsigned(std::chrono::steady_clock::now().time_since_epoch().count()));
@@ -567,6 +572,15 @@ private:
             ImGui::TextWrapped("%s",plan->available?"Review possible repairs. Select only what you hear.":"No supported repair suggested. Keep original.");
             const char* names[]={"High-frequency haze","Sharp S sounds","Ringing peaks","Isolated clicks","Short gaps (estimated)"};
             for(unsigned i=0;i<5;++i)if(plan->available&(1u<<i))ImGui::CheckboxFlags(names[i],&selected_,1u<<i);
+            if(selected_){
+                ImGui::Checkbox("Keep individual corrections",&capture_);
+                if(capture_){
+                    double mib=0;
+                    for(int k=0;k<residual::count;++k)if(selected_&(1u<<k))
+                        mib+=double(session_.track(Slot::Original)->interleaved.size())*sizeof(float)/1048576.;
+                    ImGui::TextWrapped("Extra audio per render: %.1f MiB plus working memory. Exports one WAV per stage.",mib);
+                }
+            }
             ImGui::TextColored(hem::toVec(hem::kAmber),"Experimental  /  risk of musical loss");
             if(ImGui::Button("Export scan JSON")){
                 auto r=session_.saveSurvey();
@@ -636,7 +650,7 @@ private:
         ImGui::BeginChild("##wave", ImVec2(w, h), ImGuiChildFlags_Borders, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
         const SongView& sv = session_.song();
         const Source audible = engine_.requestedSource();
-        panelTitle(sv.loaded ? (std::string("WAVEFORM  \xC2\xB7  showing ") + sourceLabel(int(audible)>=3 ? Source::Before : audible) +
+        panelTitle(sv.loaded ? (std::string("WAVEFORM  \xC2\xB7  showing ") + sourceLabel(int(audible)>=3 && int(audible)<kTransportCount ? Source::Before : audible) +
                                 "  \xC2\xB7  wheel = zoom, double-click = whole song, click = jump, shift-drag = loop").c_str()
                              : "WAVEFORM");
         ImDrawList* dl = ImGui::GetWindowDrawList();
@@ -701,7 +715,8 @@ private:
         Slot mainSlot = Slot::Original;
         if (audible == Source::Gentle && session_.track(Slot::Gentle)) mainSlot = Slot::Gentle;
         if (audible == Source::Deep && session_.track(Slot::Deep)) mainSlot = Slot::Deep;
-        const bool removedListening = int(audible)>=3;
+        if(int(audible)>=kTransportCount&&session_.track(engineSlot(audible)))mainSlot=engineSlot(audible);
+        const bool removedListening = int(audible)>=3&&int(audible)<kTransportCount;
         dl->PushClipRect(ma, mb, true);
         drawLane(dl, ma, mb, session_.overview(mainSlot), session_.track(mainSlot), nullptr, removedListening ? hem::kCyanDim : hem::kCyan,
                  hem::kCyanGlow, 1.0f, sr, total);
@@ -795,8 +810,8 @@ private:
         const Source cur = engine_.requestedSource();
         const float gapX = ImGui::GetStyle().ItemSpacing.x;
         const float bw = (ImGui::GetContentRegionAvail().x - 6 * gapX) / 7.0f;
-        const char* labels[kSourceCount] = {"1  INPUT", "2  LIGHT", "3  DEEP", "4  DIFF L", "5  DIFF D", "6  ADD L", "7  ADD D"};
-        for (int i = 0; i < kSourceCount; ++i) {
+        const char* labels[kTransportCount] = {"1  INPUT", "2  LIGHT", "3  DEEP", "4  DIFF L", "5  DIFF D", "6  ADD L", "7  ADD D"};
+        for (int i = 0; i < kTransportCount; ++i) {
             if (i) ImGui::SameLine();
             const Source s = static_cast<Source>(i);
             if (hemButton(labels[i], ImVec2(bw, 32 * s_), cur == s, engine_.sourceAvailable(s), i >= 3 ? hem::kAmber : hem::kCyan)) selectSource(s);
@@ -971,6 +986,7 @@ private:
     bool blind_=false;
     Source comparison_=Source::Gentle;
     listening::Trial trial_{0};
+    bool capture_=false;
     unsigned selected_=0;
     char issue_[256]{};
     PlaybackEngine engine_;

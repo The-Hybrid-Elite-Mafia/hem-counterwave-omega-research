@@ -16,6 +16,7 @@
 #include "core/audio/AudioBuffer.h"
 
 #include <expected>
+#include <array>
 #include <string>
 #include <utility>
 #include <vector>
@@ -85,8 +86,10 @@ struct ChainReport {
     std::vector<std::string> notes;
 };
 
+// Sequential time-domain changes for accepted spectral gains only.
+using SpectralChanges = std::array<AudioBuffer,3>;
 // Mix mode (stage 1 is skipped).
-std::expected<ChainReport, std::string> runAutoChain(const AudioBuffer& in, const ChainSettings& s, AudioBuffer& out);
+std::expected<ChainReport, std::string> runAutoChain(const AudioBuffer& in, const ChainSettings& s, AudioBuffer& out, SpectralChanges* changes=nullptr);
 // Stem mode: stage 1 across all stems, then stages 2-5 on each stem. Reports are per stem.
 std::expected<std::vector<ChainReport>, std::string> runAutoChainStems(const std::vector<AudioBuffer>& stems, const ChainSettings& s,
                                                                        std::vector<AudioBuffer>& out);

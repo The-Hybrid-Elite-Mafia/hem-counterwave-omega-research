@@ -74,7 +74,7 @@ public:
     // setParallelRenders(2) allows both at once.
     void startRender(clean::Preset p); // legacy test entry
     void analyze();
-    bool approve(clean::Preset,unsigned);
+    bool approve(clean::Preset,unsigned,bool capture=false);
     const omega::Survey* survey() const { return survey_.get(); }
     bool scanning() const { return scan_!=nullptr; }
     const std::string& scanError() const { return scanError_; }
@@ -105,6 +105,9 @@ private:
     struct Job;
     struct Lane {
         unsigned approved=0;
+        bool capture=false;
+        std::array<std::unique_ptr<Track>,residual::count> parts;
+        std::array<std::unique_ptr<Overview>,residual::count> partViews;
         std::shared_ptr<Job> job;
         std::unique_ptr<Track> track;
         std::unique_ptr<Overview> overview, removed;

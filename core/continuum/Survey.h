@@ -2,6 +2,7 @@
 #include "core/analysis/SongAnalyzer.h"
 #include "engines/clean/AutoChain.h"
 #include <atomic>
+#include "core/residual/Ledger.h"
 namespace cw::omega {
 enum Work : unsigned { Haze=1, Ess=2, Ring=4, Impulse=8, Gap=16 };
 struct Cell {
@@ -21,5 +22,5 @@ struct Survey {
 struct Control { std::atomic<bool> stop{false}; std::atomic<int> percent{0}; };
 Survey scan(const AudioBuffer&,const std::string&,Control&);
 std::string explain(const Survey&,std::string);
-clean::ChainReport restore(const AudioBuffer&,const Survey&,unsigned,clean::Preset,AudioBuffer&,Control&);
+clean::ChainReport restore(const AudioBuffer&,const Survey&,unsigned,clean::Preset,AudioBuffer&,Control&,residual::Ledger* ledger=nullptr);
 }
