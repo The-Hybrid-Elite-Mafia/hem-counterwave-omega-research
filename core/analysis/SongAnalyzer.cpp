@@ -116,7 +116,7 @@ AnalysisReport analyzeSong(const AudioBuffer& audio, const std::string& sha) {
         if (s.fullScaleRuns > 0)
             pe.push_back(name + " channel has " + std::to_string(s.fullScaleRuns) +
                          " places where the waveform sits flat at full scale for 3+ samples. That is a sign of hard "
-                         "clipping. No clipping-repair engine is built yet, so this is reported only.");
+                         "clipping. Intentional distortion is also possible. Studio separately tests short peaks for repair.");
         if (std::fabs(s.dcOffset) > 0.001)
             pe.push_back(name + fmt(" channel has a DC offset of %.4f (the waveform is shifted off centre).", s.dcOffset));
     }

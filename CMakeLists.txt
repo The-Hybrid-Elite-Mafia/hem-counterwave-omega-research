@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(HEMCounterWave VERSION 0.3.0 LANGUAGES CXX)
+project(HEMCounterWave VERSION 0.11.0 LANGUAGES CXX)
 
 # HEM CounterWave — Omega Continuum
 # Phase F/G/H foundation build. No third-party dependencies are required for
@@ -44,6 +44,9 @@ add_library(cw_core STATIC
   core/numerics/AutoRegressive.cpp
   core/numerics/Fft.cpp
   core/numerics/Stft.cpp
+  core/analysis/AirEvidence.cpp
+  core/analysis/Motion.cpp
+  engines/fizz/Fizz.cpp
   core/analysis/SongAnalyzer.cpp
   core/validation/Metrics.cpp
   core/lab/DegradationLab.cpp
@@ -52,6 +55,9 @@ add_library(cw_core STATIC
   core/continuum/Survey.cpp
   core/continuum/Adaptive.cpp
   core/diagnostics/Explain.cpp
+  engines/clip/Curvature.cpp
+  engines/clip/Sparse.cpp
+  engines/clip/Clip.cpp
   engines/gap/Gap.cpp
   engines/declick/ClickDetector.cpp
   engines/declick/ArInterpolators.cpp
@@ -66,6 +72,11 @@ target_compile_definitions(cw_core PUBLIC CW_VERSION="${PROJECT_VERSION}")
 # ---------------------------------------------------------------- apps
 add_executable(counterwave_cli apps/cli/main.cpp)
 target_link_libraries(counterwave_cli PRIVATE cw_core)
+
+add_executable(cw_scan apps/benchmark/Scan.cpp)
+target_link_libraries(cw_scan PRIVATE cw_core)
+add_executable(cw_fizz apps/benchmark/Fizz.cpp)
+target_link_libraries(cw_fizz PRIVATE cw_core)
 
 add_executable(cw_refdump tools/cw_refdump.cpp)
 target_link_libraries(cw_refdump PRIVATE cw_core)
@@ -175,6 +186,10 @@ endif()
 enable_testing()
 add_executable(counterwave_tests
   tests/TestMain.cpp
+  tests/unit/test_air.cpp
+  tests/unit/test_motion.cpp
+  tests/unit/test_fizz.cpp
+  tests/unit/test_clip.cpp
   tests/unit/test_wav.cpp
   tests/unit/test_sha256.cpp
   tests/unit/test_numerics.cpp
@@ -212,6 +227,10 @@ if(CW_BUILD_STUDIO)
   add_test(NAME studio_model_playback_media COMMAND studio_tests)
 endif()
 if(NOT WIN32)
+  add_executable(cw_click_audit apps/benchmark/ClickAudit.cpp)
+  target_link_libraries(cw_click_audit PRIVATE cw_core)
+  add_executable(cw_clip_arena apps/benchmark/ClipArena.cpp)
+  target_link_libraries(cw_clip_arena PRIVATE cw_core)
   add_executable(cw_trial apps/benchmark/main.cpp)
   target_link_libraries(cw_trial PRIVATE cw_core)
 endif()

@@ -108,6 +108,7 @@ struct StudioSession::Job {
     std::shared_ptr<const omega::Survey> plan;
     unsigned approved=0;
     omega::Control ctl;
+    std::unique_ptr<residual::Ledger> ledger;
     AudioBuffer out;
     clean::ChainReport report;
     std::string error;
@@ -129,10 +130,10 @@ void StudioSession::analyze(){
         job->done=true;
     }).detach();
 }
-bool StudioSession::approve(clean::Preset p,unsigned mask){
+bool StudioSession::approve(clean::Preset p,unsigned mask,bool capture){
     auto& l=lane(p);
     if(!survey_||!mask||(mask&~survey_->available)||running()||l.track)return false;
-    l.approved=mask;
+    l.approved=mask; l.capture=capture;
     launch(p);
     return true;
 }
@@ -162,6 +163,7 @@ StudioSession::~StudioSession() {
 
 void StudioSession::resetLanes() {
     for (Lane* l : {&gentle_, &deep_}) {
+        l->capture=false;l->parts={};l->partViews={};
         l->approved=0; l->job.reset();
         l->track.reset();
         l->overview.reset();
@@ -241,6 +243,7 @@ void StudioSession::launch(clean::Preset p) {
     auto job = std::make_shared<Job>();
     job->preset = p;
     if(l.approved){job->plan=survey_;job->approved=l.approved;}
+    if(l.capture)job->ledger=std::make_unique<residual::Ledger>();
     job->in = original_;
     job->start = std::chrono::steady_clock::now();
     l.job = job;
@@ -248,7 +251,7 @@ void StudioSession::launch(clean::Preset p) {
     l.view.state = RenderState::Running;
     std::thread([job] {
         try {
-            if(job->plan)job->report=omega::restore(*job->in,*job->plan,job->approved,job->preset,job->out,job->ctl);
+            if(job->plan)job->report=omega::restore(*job->in,*job->plan,job->approved,job->preset,job->out,job->ctl,job->ledger.get());
             else {
             auto rep = clean::runAutoChain(*job->in, clean::presetSettings(job->preset), job->out);
             if (rep) {
@@ -314,6 +317,18 @@ bool StudioSession::poll() {
         l.view.differencePass = job->report.checks.empty() ? true : job->report.checks.back().pass;
         l.view.reportText = clean::toPlainText(job->report);
         l.view.reportJson = clean::toJson(job->report);
+        if(job->ledger)for(int k=0;k<residual::count;++k){
+            auto& data=job->ledger->audio[k];
+            if(data.empty())continue;
+            auto& t=l.parts[k];
+            t=std::make_unique<Track>();
+            t->channels=l.track->channels;
+            t->frames=l.track->frames;
+            t->sampleRate=l.track->sampleRate;
+            t->interleaved=std::move(data);
+            l.partViews[k]=std::make_unique<Overview>(buildOverview(*t));
+            engine_.publish(engineSlot(engineSource(p==clean::Preset::DeepClean,k)),t.get());
+        }
         l.view.state = RenderState::Ready;
         engine_.publish(slotOf(p), l.track.get()); // slot was empty: safe while playing
     }
@@ -335,6 +350,8 @@ bool StudioSession::waitForRenders(double timeoutSeconds) {
 RenderView StudioSession::render(clean::Preset p) const { return lane(p).view; }
 
 const Track* StudioSession::track(Slot s) const noexcept {
+    if(int(s)>=3&&int(s)<kSlotCount)
+        return (int(s)<3+residual::count?gentle_:deep_).parts[(int(s)-3)%residual::count].get();
     switch (s) {
     case Slot::Original: return originalTrack_.get();
     case Slot::Gentle: return gentle_.track.get();
@@ -344,6 +361,8 @@ const Track* StudioSession::track(Slot s) const noexcept {
 }
 
 const Overview* StudioSession::overview(Slot s) const noexcept {
+    if(int(s)>=3&&int(s)<kSlotCount)
+        return (int(s)<3+residual::count?gentle_:deep_).partViews[(int(s)-3)%residual::count].get();
     switch (s) {
     case Slot::Original: return originalOverview_.get();
     case Slot::Gentle: return gentle_.overview.get();
@@ -366,6 +385,12 @@ std::expected<std::vector<std::string>, std::string> StudioSession::exportResult
     for(auto ext:{".wav","_DIFFERENCE.wav","_ADDED.wav","_report.json","_report.txt","_scan.json"}){
         std::error_code ec;
         if(std::filesystem::exists(pathFromUtf8(base+ext),ec)||ec)return std::unexpected("Output exists or inaccessible. Move previous exports first.");
+    }
+    auto partPath=[&](int k){return base+"_ENGINE_"+residual::tags[k]+".wav";};
+    for(int k=0;k<residual::count;++k)if(l.parts[k]){
+        std::error_code ec;
+        if(std::filesystem::exists(pathFromUtf8(partPath(k)),ec)||ec)
+            return std::unexpected("Engine export already exists or is inaccessible");
     }
     AudioBuffer cleanBuf(l.track->channels, l.track->frames, l.track->sampleRate);
     AudioBuffer diffBuf(l.track->channels, l.track->frames, l.track->sampleRate);
@@ -396,6 +421,12 @@ std::expected<std::vector<std::string>, std::string> StudioSession::exportResult
         written.push_back(base+"_ADDED.wav");
         if(auto r=writeTextUtf8(base+"_scan.json",survey_->json());!r)return std::unexpected(r.error());
         written.push_back(base+"_scan.json");
+    }
+    for(int k=0;k<residual::count;++k)if(l.parts[k]){
+        for(int c=0;c<diffBuf.channels();++c)for(size_t i=0;i<diffBuf.frames();++i)
+            diffBuf.channel(c)[i]=l.parts[k]->sample(i,c);
+        if(auto r=writeWavUtf8(partPath(k),diffBuf,eo);!r)return std::unexpected(r.error());
+        written.push_back(partPath(k));
     }
     return written;
 }

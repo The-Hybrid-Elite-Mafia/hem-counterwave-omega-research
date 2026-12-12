@@ -88,7 +88,7 @@ const char* kStageNames[6] = {"", "Stem bleed removal", "Metallic shimmer & digi
                               "Dynamic resonance suppression", "Conservative declick / declip"};
 
 // Stages 2-5 on one buffer (stage 1 handled by the caller).
-ChainReport runStages2to5(const AudioBuffer& in, const ChainSettings& s, AudioBuffer& out, bool stemsLoaded) {
+ChainReport runStages2to5(const AudioBuffer& in, const ChainSettings& s, AudioBuffer& out, bool stemsLoaded, SpectralChanges* changes=nullptr) {
     ChainReport r;
     r.preset = s.presetName;
     r.requestedStrength = s.strength;
@@ -113,7 +113,31 @@ ChainReport runStages2to5(const AudioBuffer& in, const ChainSettings& s, AudioBu
             tfOut = applyGains(cache, in, g);
             auto chk = probe.check(tfOut, s.vocalBodyLimitDb, s.transientLimitDb);
             r.checks.push_back(chk);
-            if (chk.pass) break;
+            if (chk.pass) {
+                if(changes){
+                    // Use the masks of this accepted attempt. Never re-estimate them
+                    // with a different subset of modules or after another STFT.
+                    Field cumulative(g.frames,g.bins,1.0);
+                    const AudioBuffer* previous=&in;
+                    AudioBuffer intermediate;
+                    int last=2;
+                    while(last>=0 && str[last]<=0) --last;
+                    for(int k=0;k<=last;++k){
+                        if(str[k]<=0)continue;
+                        for(size_t j=0;j<g.v.size();++j)cumulative.v[j]*=each[k].v[j];
+                        AudioBuffer next;
+                        if(k!=last)next=applyGains(cache,in,cumulative);
+                        const auto& current=k==last?tfOut:next;
+                        auto& delta=(*changes)[k];
+                        delta=AudioBuffer(in.channels(),in.frames(),fs);
+                        for(int c=0;c<in.channels();++c)for(size_t i=0;i<in.frames();++i)
+                            delta.channel(c)[i]=current.channel(c)[i]-previous->channel(c)[i];
+                        intermediate=std::move(next);
+                        previous=&intermediate;
+                    }
+                }
+                break;
+            }
             if (step >= s.maxBackoffSteps) {
                 tfOut = in;
                 tfBypassed = true;
@@ -347,7 +371,8 @@ PreservationResult checkDifference(const AudioBuffer& in, const AudioBuffer& out
     return DifferenceProbe(in).check(out, vocalLimitDb, transientLimitDb);
 }
 
-std::expected<ChainReport, std::string> runAutoChain(const AudioBuffer& in, const ChainSettings& s, AudioBuffer& out) {
+std::expected<ChainReport, std::string> runAutoChain(const AudioBuffer& in, const ChainSettings& s, AudioBuffer& out,SpectralChanges* changes) {
+    if(changes)*changes={};
     if (in.channels() < 1 || in.frames() < 4096) return std::unexpected("audio too short for the auto-chain (needs at least 4096 frames)");
     if (!(in.sampleRate() >= 22050.0)) return std::unexpected("sample rate below 22.05 kHz is not supported by the auto-chain");
     if (s.strength <= 0.0) { // exact bypass
@@ -358,7 +383,7 @@ std::expected<ChainReport, std::string> runAutoChain(const AudioBuffer& in, cons
         r.notes.push_back("Strength 0: output is bit-identical to the input.");
         return r;
     }
-    return runStages2to5(in, s, out, false);
+    return runStages2to5(in, s, out, false,changes);
 }
 
 std::expected<std::vector<ChainReport>, std::string> runAutoChainStems(const std::vector<AudioBuffer>& stems, const ChainSettings& s,

@@ -14,6 +14,7 @@
 // unpublished AND the audio callback is known not to run (device stopped), or until the engine is destroyed.
 // Publishing into an EMPTY slot is always safe while playing (that is how a finished render appears).
 #include <atomic>
+#include "core/residual/Ledger.h"
 #include <cstddef>
 #include <cstdint>
 #include <vector>
@@ -40,12 +41,17 @@ enum class Source : int {
     GentleAdded = 5, DeepAdded = 6,
     DeepRemoved = 4,   // original - Deep Clean
 };
-constexpr int kSourceCount = 7;
+constexpr int kTransportCount=7;
+constexpr int kSourceCount=kTransportCount+2*residual::count;
+constexpr Source engineSource(bool deep,int k){
+    return static_cast<Source>(kTransportCount+(deep?residual::count:0)+k);
+}
 const char* sourceLabel(Source s) noexcept;
 
 // Track slots: 0 = original, 1 = gentle, 2 = deep.
 enum class Slot : int { Original = 0, Gentle = 1, Deep = 2 };
-constexpr int kSlotCount = 3;
+constexpr int kSlotCount=3+2*residual::count;
+constexpr Slot engineSlot(Source s){return static_cast<Slot>(3+int(s)-kTransportCount);}
 
 struct MeterSnapshot {
     float peak[2] = {0.f, 0.f};   // linear peak of the last block per output channel

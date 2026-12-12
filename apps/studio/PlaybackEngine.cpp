@@ -6,6 +6,11 @@
 namespace cw::studio {
 
 const char* sourceLabel(Source s) noexcept {
+    if(int(s)>=kTransportCount && int(s)<kSourceCount){
+        static constexpr const char* labels[]={"LIGHT HAZE","LIGHT ESS","LIGHT RING","LIGHT CLICK","LIGHT GAP","LIGHT CLIP","LIGHT EXTENDED","LIGHT SPARSE",
+                                               "DEEP HAZE","DEEP ESS","DEEP RING","DEEP CLICK","DEEP GAP","DEEP CLIP","DEEP EXTENDED","DEEP SPARSE"};
+        return labels[int(s)-kTransportCount];
+    }
     switch (s) {
     case Source::GentleAdded:return "GENTLE ADDED";
     case Source::DeepAdded:return "DEEP ADDED";
@@ -21,6 +26,7 @@ const char* sourceLabel(Source s) noexcept {
 namespace {
 float dbToLin(double db) { return static_cast<float>(std::pow(10.0, db / 20.0)); }
 int cleanSlotOf(int source) { // 1,3 -> gentle slot; 2,4 -> deep slot
+    if(source>=kTransportCount)return 3+source-kTransportCount;
     if (source == 1 || source == 3 || source == 5) return 1;
     if (source == 2 || source == 4 || source == 6) return 2;
     return 0;
@@ -40,7 +46,7 @@ const Track* PlaybackEngine::published(Slot slot) const noexcept {
 }
 
 bool PlaybackEngine::sourceReady(Source s, const Track* const* t) noexcept {
-    if (!t[0]) return false;
+    if (!t[0]||int(s)<0||int(s)>=kSourceCount) return false;
     const int k = cleanSlotOf(static_cast<int>(s));
     if (k == 0) return true;
     return t[k] && t[k]->channels == t[0]->channels && t[k]->frames == t[0]->frames;
@@ -107,6 +113,8 @@ void PlaybackEngine::setFadeMilliseconds(double ms) noexcept {
 
 float PlaybackEngine::sourceSample(Source s, std::size_t frame, int trackCh, const Track* const* t) const noexcept {
     const Track* o = t[0];
+    if(int(s)>=kTransportCount)
+        return t[int(engineSlot(s))]->sample(frame,trackCh)*removedGain_.load(std::memory_order_relaxed);
     const float orig = o->sample(frame, trackCh);
     switch (s) {
     case Source::GentleAdded:return (t[1]->sample(frame,trackCh)-orig)*removedGain_.load(std::memory_order_relaxed);

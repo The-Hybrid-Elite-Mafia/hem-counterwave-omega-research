@@ -74,6 +74,32 @@
       "title": "BS.1770 : Algorithms to measure audio programme loudness and true-peak audio level",
       "url": "https://www.itu.int/rec/R-REC-BS.1770/en",
       "status": "located only, not adopted or licensed"
+    },
+    {
+      "title": "A survey and an extensive evaluation of popular audio declipping methods",
+      "authors": [
+        "Pavel Záviška",
+        "Pavel Rajmic",
+        "Alexey Ozerov",
+        "Lucas Rencker"
+      ],
+      "url": "https://arxiv.org/abs/2007.07663",
+      "status": "Context for hard clipping and consistency only. Independent constrained quadratic derivation in docs/CLIP.md. No study code or weights imported.",
+      "engine": "engines/clip/Clip.cpp",
+      "additional_engine": "engines/clip/Curvature.cpp, independently derived in docs/EXTRA.md. Survey used for clipping consistency context only."
+    },
+    {
+      "title": "Revisiting Synthesis Model of Sparse Audio Declipper",
+      "authors": [
+        "Pavel Záviška",
+        "Pavel Rajmic",
+        "Zdeněk Průša",
+        "Vítězslav Veselý"
+      ],
+      "url": "https://arxiv.org/abs/1807.03612",
+      "year": 2018,
+      "engine": "engines/clip/Sparse.cpp",
+      "status": "Adaptation of Algorithm 2 with conjugate bin grouping, sine overlap, bounded projection and fixed iteration budget. First-party code. No external weights or reference code. See docs/SPARSE.md."
     }
   ],
   "engines": {

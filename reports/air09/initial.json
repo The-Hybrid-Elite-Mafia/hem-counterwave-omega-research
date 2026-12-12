@@ -1,0 +1,51 @@
+[
+  {
+    "case": "tones",
+    "assessed": 32,
+    "steady": 0,
+    "broad": 0,
+    "sha256": "beae6d1493bbec9579c29709842414c7403ab6b05cf88734529484a97467e7de"
+  },
+  {
+    "case": "hats",
+    "assessed": 32,
+    "steady": 0,
+    "broad": 0,
+    "sha256": "b614e933dd6208dca65cf6c70ec70e67ed3688c113cd6c5c98c14b10467f7d27"
+  },
+  {
+    "case": "steady",
+    "assessed": 32,
+    "steady": 32,
+    "broad": 0,
+    "sha256": "d25a64f015c4f5f50eecfc5772fe9afd291054c614855f5e5abb4b175c6b6541"
+  },
+  {
+    "case": "intermittent",
+    "assessed": 32,
+    "steady": 9,
+    "broad": 0,
+    "sha256": "baf3d13046783b7213a7e0ab4b2691bda19b86d73e2ccad5b9503da9c01f52c1"
+  },
+  {
+    "case": "slow_rise",
+    "assessed": 32,
+    "steady": 32,
+    "broad": 0,
+    "sha256": "0ed9842422a11aa756e2fb0f3f1d6e87964f6f6b31de689456935bdce7d3d086"
+  },
+  {
+    "case": "hats_and_hiss",
+    "assessed": 32,
+    "steady": 0,
+    "broad": 32,
+    "sha256": "efeab01544aa234f239c83cf4196214edeac73095f65f72518ff85bad99b5692"
+  },
+  {
+    "case": "intentional_texture",
+    "assessed": 32,
+    "steady": 32,
+    "broad": 0,
+    "sha256": "d25a64f015c4f5f50eecfc5772fe9afd291054c614855f5e5abb4b175c6b6541"
+  }
+]
