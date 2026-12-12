@@ -959,6 +959,39 @@ private:
                 ImGui::EndChild();
                 ImGui::EndTabItem();
             }
+            if(auto plan=session_.survey();plan&&plan->assessed&&ImGui::BeginTabItem("MOTION")){
+                ImGui::BeginChild("##motionReview");
+                size_t count=0,paired=0;
+                for(const auto& cell:plan->map){
+                    const auto& t=cell.motion;
+                    count+=t.moving||t.drift;
+                    paired+=t.frames>=16&&5*t.paired>=4*t.frames;
+                }
+                ImGui::TextWrapped("%zu of %zu windows for listening. %zu have a lower pitch reference.",count,plan->assessed,paired);
+                const double dt=double(plan->hop)/plan->facts.sampleRate;
+                auto index=std::min(plan->map.size()-1,size_t(std::max(0.,engine_.positionSeconds())/dt));
+                const auto& t=plan->map[index].motion;
+                if(t.frames&&t.tracked){
+                    ImGui::Text("Ch %d   peak in %d/%d frames",t.channel+1,t.tracked,t.frames);
+                    ImGui::Text("Mean %.0f Hz   range %.0f Hz",t.highHz,t.excursionHz);
+                    if(t.paired*5>=t.frames*4)ImGui::Text("Relative change %.1f cents",t.relativeCents);
+                    else ImGui::TextUnformatted("Lower pitch uncertain");
+                }else ImGui::TextUnformatted("No usable high tone here");
+                ImGui::TextWrapped("Drift = changing pitch ratio. Sweep = moving high tone. Both can be music. Click to seek just before the event.");
+                for(size_t i=0;i<plan->assessed;++i){
+                    const auto& m=plan->map[i].motion;
+                    if(!m.drift&&!m.moving)continue;
+                    ImGui::PushID(int(i));
+                    auto label=(m.drift?"Drift  ":"Sweep  ")+fmtTime(double(i)*dt)+"   "+std::to_string(int(m.highHz))+" Hz";
+                    if(ImGui::Button(label.c_str())){
+                        setLoop(false,0,0);
+                        engine_.seekSeconds(std::max(0.,double(i)*dt-.5));
+                    }
+                    ImGui::PopID();
+                }
+                ImGui::EndChild();
+                ImGui::EndTabItem();
+            }
             if(auto plan=session_.survey();plan&&ImGui::BeginTabItem("MAP")){
                 ImGui::TextWrapped("Relative band energy   /   orange marks review windows   /   click to seek");
                 auto pos=ImGui::GetCursorScreenPos();

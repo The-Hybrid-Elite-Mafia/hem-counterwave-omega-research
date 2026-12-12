@@ -22,6 +22,7 @@ Survey scan(const AudioBuffer& x,const std::string& sha,Control& ctl){
     for(size_t a=0;a<x.frames();a+=s.hop){
         if(ctl.stop) throw std::runtime_error("Scan cancelled");
         observations.emplace_back();
+        motion::Tracker tracks[2];
         Cell m; m.start=a;
         auto end=std::min(a+s.hop,x.frames());
         double ll=0,rr=0,lr=0;
@@ -36,8 +37,10 @@ Survey scan(const AudioBuffer& x,const std::string& sha,Control& ctl){
             std::copy_n(x.data(c)+j,len,frame.begin());
             std::fill(frame.begin()+len,frame.end(),0);
             fft::powerSpectrum(frame,w,p);
-            if(x.sampleRate()>=36000&&len==n)
+            if(x.sampleRate()>=36000&&len==n){
                 observations.back().push_back(air::observe(p,x.sampleRate(),n));
+                tracks[c].observe(p,x.sampleRate());
+            }
             double peak=0;
             for(size_t k=1;k<p.size();++k){
                 double hz=double(k)*x.sampleRate()/double(n);
@@ -57,6 +60,13 @@ Survey scan(const AudioBuffer& x,const std::string& sha,Control& ctl){
             if(m.high>.008&&m.flat>.08)m.flags|=Haze;
             if(m.high>.05&&m.flat>.01)m.flags|=Ess;
             if(m.prominence>25)m.flags|=Ring;
+        }
+        if(end-a==s.hop){
+            auto rank=[](const motion::Result& r){return 10000*int(r.drift)+1000*int(r.moving)+r.tracked;};
+            for(int c=0;c<x.channels();++c){
+                auto t=tracks[c].finish(c);
+                if(c==0||rank(t)>rank(m.motion))m.motion=t;
+            }
         }
         s.map.push_back(m);
         ctl.percent=int(50+50*end/x.frames());
@@ -116,7 +126,19 @@ std::string Survey::json() const{
             if(b)o<<",";
             o<<"{\"p10_dbfs\":"<<v.floor<<",\"quiet_spread_db\":"<<v.quietSpread<<",\"spread_db\":"<<v.spread<<",\"flatness\":"<<v.flat<<",\"steady\":"<<(v.steady?"true":"false")<<"}";
         }
-        o<<"]}";
+        const auto& t=m.motion;
+        o<<"],\"motion\":{"
+          <<"\"channel\":"<<t.channel
+          <<",\"frames\":"<<t.frames
+          <<",\"tracked\":"<<t.tracked
+          <<",\"paired\":"<<t.paired
+          <<",\"lowHz\":"<<t.lowHz
+          <<",\"highHz\":"<<t.highHz
+          <<",\"excursionHz\":"<<t.excursionHz
+          <<",\"relativeCents\":"<<t.relativeCents
+          <<",\"moving\":"<<t.moving
+          <<",\"drift\":"<<t.drift
+          <<"}}";
     }
     return o.str()+"]}";
 }

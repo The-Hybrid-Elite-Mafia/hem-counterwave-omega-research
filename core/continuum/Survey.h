@@ -1,4 +1,5 @@
 #pragma once
+#include "core/analysis/Motion.h"
 #include "core/analysis/AirEvidence.h"
 #include "engines/clip/Sparse.h"
 #include "engines/clip/Curvature.h"
@@ -12,6 +13,7 @@ struct Cell {
     size_t start=0;
     double high=0, flat=0, prominence=0, correlation=0;
     air::Evidence air;
+    motion::Result motion;
     unsigned flags=0;
     double bands[16]{};
 };
