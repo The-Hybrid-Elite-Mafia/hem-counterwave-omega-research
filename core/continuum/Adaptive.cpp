@@ -63,6 +63,16 @@ clean::ChainReport restore(const AudioBuffer& x,const Survey& s,unsigned approva
         rep.stages.push_back({7,"Extended peaks / C / curvature v1","evaluated",{{"eligible",double(s.extension.extra.size())},{"rebuilt",double(rebuilt)}}});
         rep.notes.push_back("Extra peaks estimated from four neighbors. Float peaks may exceed 0 dBFS.");
     }
+    if(approval&Sparse){
+        auto stats=clip::sparse(x,s.sparsePeaks,y,ctl.stop);
+        if(ledger)for(auto p:s.sparsePeaks)
+            for(size_t j=p.start;j<p.start+p.length;j++)
+                ledger->add(7,j*size_t(x.channels())+size_t(p.channel),y.channel(p.channel)[j]-x.channel(p.channel)[j]);
+        rep.stages.push_back({7,"Sparse peaks / C / analysis v1","evaluated",
+            {{"eligible",double(s.sparsePeaks.size())},{"windows",double(stats.windows)},{"iterations",double(stats.iterations)},
+             {"rejected",double(stats.rejected)},{"changed_samples",double(stats.changed)}}});
+        rep.notes.push_back("Sparse estimates may exceed 0 dBFS and alter intentional distortion.");
+    }
     if(approval&Impulse){
         declick::DeclickEngine eng;
         if(!eng.configure(x.sampleRate(),x.channels())||!eng.setParameter("strength",100))throw std::runtime_error("Invalid click settings");
@@ -79,6 +89,12 @@ clean::ChainReport restore(const AudioBuffer& x,const Survey& s,unsigned approva
             if(approval&Extended){
                 auto& peaks=s.extension.extra;
                 auto it=std::lower_bound(peaks.begin(),peaks.end(),std::pair{e.channel,e.start>27?e.start-27:0},
+                    [](auto p,auto key){return std::pair{p.channel,p.start}<key;});
+                if(it!=peaks.end()&&it->channel==e.channel&&it->start<e.start+e.length+2)conflict=true;
+            }
+            if(approval&Sparse){
+                const auto& peaks=s.sparsePeaks;
+                auto it=std::lower_bound(peaks.begin(),peaks.end(),std::pair{e.channel,e.start>51?e.start-51:0},
                     [](auto p,auto key){return std::pair{p.channel,p.start}<key;});
                 if(it!=peaks.end()&&it->channel==e.channel&&it->start<e.start+e.length+2)conflict=true;
             }

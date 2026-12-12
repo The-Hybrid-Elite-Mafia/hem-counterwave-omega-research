@@ -14,7 +14,7 @@ std::string explain(const Survey& s,std::string q){
         if(s.facts.channels==1)o<<"Mono source. Stereo comparison unavailable.";
         else o<<negative<<" windows have negative channel correlation. This can be intentional width. No alignment change proposed.";
     } else if(has("bass")||has("distort")||has("clip"))
-        o<<clip<<" full-scale runs of 3 or more samples. Source uncertain. "<<s.peaks.size()<<" conservative candidates and "<<s.extension.extra.size()<<" additional estimates. Intentional distortion may be affected.";
+        o<<clip<<" full-scale runs of 3 or more samples. Source uncertain. "<<s.peaks.size()<<" conservative candidates and "<<s.extension.extra.size()<<" extra estimates plus "<<s.sparsePeaks.size()<<" sparse candidates. Intentional distortion may be affected.";
     else if(has("click")||has("pop")||has("static"))
         o<<((s.available&Impulse)?"Strong click candidates found. Review attacks before approving.":"No strong click candidate. Leave attacks intact.")<<" Short zero runs: "<<s.gaps.size()<<".";
     else if(has("lost")||has("underwater")||has("voice")||has("natural"))

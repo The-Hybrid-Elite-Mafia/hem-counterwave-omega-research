@@ -1,3 +1,5 @@
+#include <algorithm>
+#include <cmath>
 #include "tests/TestHarness.h"
 #include "core/continuum/Survey.h"
 #include <limits>
@@ -69,4 +71,34 @@ TEST(extended_clip_explicit_approval_both_channels_and_boundary){
     CHECK(!clip::curvature(x,{2,23993,15}).ok());
     x.channel(0)[24000]=.999;
     CHECK(!clip::curvature(x,{0,23993,15}).ok());
+}
+
+TEST(sparse_peak_locality_consistency_and_cancellation){
+    for(auto center:{24,128,493}){
+        AudioBuffer x(2,512,48000);
+        for(int c=0;c<2;c++)for(int j=0;j<512;j++)
+            x.channel(c)[j]=(c?-1.:1.)*std::clamp(1.24*std::cos(.045*(j-center)),-1.,1.);
+        auto peaks=clip::sparseRuns(x);
+        CHECK(!peaks.empty());
+        auto y=x;
+        auto stats=clip::sparse(x,peaks,y,false);
+        CHECK(stats.changed>0);
+        CHECK(stats.windows>0&&stats.iterations<=24*stats.windows);
+        auto again=x;
+        clip::sparse(x,peaks,again,false);
+        for(int c=0;c<2;c++){
+            CHECK(y.channel(c)==again.channel(c));
+            for(int j=0;j<512;j++){
+                double a=x.channel(c)[j],b=y.channel(c)[j];
+                if(a==b)continue;
+                CHECK(std::abs(a)==1.&&a*b>=1.&&std::abs(b)<=1.25000001);
+                bool inside=false;
+                for(auto p:peaks)if(c==p.channel&&size_t(j)>=p.start&&size_t(j)<p.start+p.length)inside=true;
+                CHECK(inside);
+            }
+        }
+        bool cancelled=false;
+        try{clip::sparse(x,peaks,again,true);}catch(const std::runtime_error&){cancelled=true;}
+        CHECK(cancelled);
+    }
 }

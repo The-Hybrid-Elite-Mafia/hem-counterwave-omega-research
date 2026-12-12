@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(HEMCounterWave VERSION 0.7.0 LANGUAGES CXX)
+project(HEMCounterWave VERSION 0.8.0 LANGUAGES CXX)
 
 # HEM CounterWave — Omega Continuum
 # Phase F/G/H foundation build. No third-party dependencies are required for
@@ -53,6 +53,7 @@ add_library(cw_core STATIC
   core/continuum/Adaptive.cpp
   core/diagnostics/Explain.cpp
   engines/clip/Curvature.cpp
+  engines/clip/Sparse.cpp
   engines/clip/Clip.cpp
   engines/gap/Gap.cpp
   engines/declick/ClickDetector.cpp
