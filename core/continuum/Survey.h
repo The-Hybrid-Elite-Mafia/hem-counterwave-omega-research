@@ -1,4 +1,5 @@
 #pragma once
+#include "core/analysis/AirEvidence.h"
 #include "engines/clip/Sparse.h"
 #include "engines/clip/Curvature.h"
 #include "core/analysis/SongAnalyzer.h"
@@ -10,6 +11,7 @@ enum Work : unsigned { Haze=1, Ess=2, Ring=4, Impulse=8, Gap=16, Clip=32, Extend
 struct Cell {
     size_t start=0;
     double high=0, flat=0, prominence=0, correlation=0;
+    air::Evidence air;
     unsigned flags=0;
     double bands[16]{};
 };
@@ -20,6 +22,7 @@ struct Survey {
     std::vector<clip::Peak> peaks;
     clip::Audit extension;
     std::vector<clip::Peak> sparsePeaks;
+    size_t steadyCount=0,floorCount=0,assessed=0;
     unsigned available=0;
     size_t hop=0;
     std::string json() const;

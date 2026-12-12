@@ -934,6 +934,31 @@ private:
                 ImGui::EndChild();
                 ImGui::EndTabItem();
             }
+            if(auto plan=session_.survey();plan&&plan->assessed&&ImGui::BeginTabItem("AIR")){
+                ImGui::BeginChild("##airEvidence");
+                ImGui::TextWrapped("%zu steady, %zu stable floor only, %zu assessed. No automatic repair.",plan->steadyCount,plan->floorCount,plan->assessed);
+                auto index=std::min(plan->map.size()-1,size_t(std::max(0.,engine_.positionSeconds())*plan->facts.sampleRate/double(plan->hop)));
+                auto& ev=plan->map[index].air;
+                if(ev.frames){
+                    ImGui::TextUnformatted("kHz     floor     spread   flatness");
+                    for(int b=0;b<3;b++){
+                        auto& m=ev.bands[size_t(b)];
+                        ImGui::TextColored(hem::toVec(m.steady?hem::kAmber:m.stableFloor?hem::kCyan:hem::kText),"%2d-%2d   %5.1f    %4.1f      %.2f",6+b*4,10+b*4,m.floor,m.spread,m.flat);
+                    }
+                }else ImGui::TextWrapped("Partial end window. No verdict.");
+                ImGui::TextWrapped("Two-second context. Floor in dBFS, spread in dB. Select a passage to seek. Amber = steady. Cyan = stable floor. Both can be music.");
+                for(size_t i=0;i<plan->assessed;){
+                    bool steady=plan->map[i].air.review;
+                    if(!steady&&!plan->map[i].air.underBursts){++i;continue;}
+                    auto a=i++;
+                    while(i<plan->assessed&&(steady?plan->map[i].air.review:plan->map[i].air.underBursts))++i;
+                    double dt=double(plan->hop)/plan->facts.sampleRate;
+                    auto label=(steady?"Steady  ":"Floor  ")+fmtTime(double(a)*dt)+" - "+fmtTime(double(i)*dt);
+                    if(ImGui::Button(label.c_str())){setLoop(false,0,0);engine_.seekSeconds(double(a)*dt);}
+                }
+                ImGui::EndChild();
+                ImGui::EndTabItem();
+            }
             if(auto plan=session_.survey();plan&&ImGui::BeginTabItem("MAP")){
                 ImGui::TextWrapped("Relative band energy   /   orange marks review windows   /   click to seek");
                 auto pos=ImGui::GetCursorScreenPos();

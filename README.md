@@ -1,9 +1,11 @@
 # HEM CounterWave — Omega Continuum
-**Hybrid Elite Mafia Audio Sciences • Research Edition 0.8.0 • Experimental**
+**Hybrid Elite Mafia Audio Sciences • Research Edition 0.9.0 • Experimental**
 
 Independent continuation of [hem-counterwave](https://github.com/The-Hybrid-Elite-Mafia/hem-counterwave) at d1a60d9cd37dea971c8e8b7f2998f75eb8b9e3b8. Original copyright retained. This repository has a new history. Private music is excluded. Historical reports, STATUS and UPSTREAM describe earlier experiments, not release claims.
 
 ## Studio quick start
+
+See [AIR](docs/AIR.md) for the experimental high-band review and read-only WAV scanner.
 
 Read [Sparse peaks](docs/SPARSE.md) and [Extra peaks](docs/EXTRA.md) before trying the experimental estimators.
 
