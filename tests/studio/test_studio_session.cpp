@@ -297,3 +297,34 @@ TEST(residual_capture_neutrality_and_ledger_failure){
     try{ledger.verify(x,captured);}catch(const std::runtime_error&){caught=true;}
     CHECK(caught);
 }
+
+TEST(clip_estimates_export_float_headroom_and_stage){
+    auto dir=tempDir("cw_clip_proof");
+    PlaybackEngine engine;
+    StudioSession session(engine);
+    AudioBuffer x(1,48000,48000);
+    for(int j=-6;j<=6;j++)x.channel(0)[20000+j]=std::min(1.,1.04-.006*j*j);
+    auto src=pathToUtf8(dir/"Rail.wav");
+    CHECK(writeWavUtf8(src,x,{SampleFormat::Pcm16}).has_value());
+    auto bytes=readFileBytes(src);
+    CHECK(session.openFile(src).has_value());
+    session.analyze();
+    for(int i=0;i<3000&&session.scanning();++i){session.poll();std::this_thread::sleep_for(std::chrono::milliseconds(10));}
+    auto p=clean::Preset::GentleClean;
+    CHECK(session.survey()&&session.survey()->peaks.size()==1);
+    CHECK(session.approve(p,omega::Clip,true));
+    CHECK(session.waitForRenders(60));
+    CHECK(engine.sourceAvailable(engineSource(false,5)));
+    auto paths=session.exportResult(p);
+    CHECK(paths.has_value());
+    auto restored=decodeSongFile(pathToUtf8(dir/"Rail_GENTLE_CLEAN.wav"));
+    auto correction=decodeSongFile(pathToUtf8(dir/"Rail_GENTLE_CLEAN_ENGINE_CLIP.wav"));
+    CHECK(restored&&correction);
+    if(restored&&correction){
+        CHECK_NEAR(restored->audio.channel(0)[20000],1.04,.0002);
+        CHECK_NEAR(correction->audio.channel(0)[20000],.04,.0002);
+    }
+    CHECK(readFileBytes(src)==bytes);
+    session.closeSong();
+    std::filesystem::remove_all(dir);
+}

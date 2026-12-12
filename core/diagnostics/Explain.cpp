@@ -13,8 +13,8 @@ std::string explain(const Survey& s,std::string q){
     if(has("stereo")||has("phase")) {
         if(s.facts.channels==1)o<<"Mono source. Stereo comparison unavailable.";
         else o<<negative<<" windows have negative channel correlation. This can be intentional width. No alignment change proposed.";
-    } else if(has("bass")||has("distort"))
-        o<<clip<<" full-scale plateaus across all frequencies. Bass distortion is unresolved. No automatic declipping.";
+    } else if(has("bass")||has("distort")||has("clip"))
+        o<<clip<<" full-scale runs of 3 or more samples. Source uncertain. "<<s.peaks.size()<<" short peaks qualify for estimated repair. Intentional distortion may be affected.";
     else if(has("click")||has("pop")||has("static"))
         o<<((s.available&Impulse)?"Strong click candidates found. Review attacks before approving.":"No strong click candidate. Leave attacks intact.")<<" Short zero runs: "<<s.gaps.size()<<".";
     else if(has("lost")||has("underwater")||has("voice")||has("natural"))

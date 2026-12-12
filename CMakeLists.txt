@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(HEMCounterWave VERSION 0.5.0 LANGUAGES CXX)
+project(HEMCounterWave VERSION 0.6.0 LANGUAGES CXX)
 
 # HEM CounterWave — Omega Continuum
 # Phase F/G/H foundation build. No third-party dependencies are required for
@@ -52,6 +52,7 @@ add_library(cw_core STATIC
   core/continuum/Survey.cpp
   core/continuum/Adaptive.cpp
   core/diagnostics/Explain.cpp
+  engines/clip/Clip.cpp
   engines/gap/Gap.cpp
   engines/declick/ClickDetector.cpp
   engines/declick/ArInterpolators.cpp
@@ -175,6 +176,7 @@ endif()
 enable_testing()
 add_executable(counterwave_tests
   tests/TestMain.cpp
+  tests/unit/test_clip.cpp
   tests/unit/test_wav.cpp
   tests/unit/test_sha256.cpp
   tests/unit/test_numerics.cpp
@@ -212,6 +214,8 @@ if(CW_BUILD_STUDIO)
   add_test(NAME studio_model_playback_media COMMAND studio_tests)
 endif()
 if(NOT WIN32)
+  add_executable(cw_clip_arena apps/benchmark/ClipArena.cpp)
+  target_link_libraries(cw_clip_arena PRIVATE cw_core)
   add_executable(cw_trial apps/benchmark/main.cpp)
   target_link_libraries(cw_trial PRIVATE cw_core)
 endif()

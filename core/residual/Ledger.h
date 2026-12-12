@@ -6,8 +6,8 @@
 
 namespace cw::residual {
 // Index follows the existing approval bits. Signal polarity is always new minus old.
-inline constexpr int count = 5;
-inline constexpr const char* tags[count] = {"HAZE","ESS","RING","CLICK","GAP"};
+inline constexpr int count = 6;
+inline constexpr const char* tags[count] = {"HAZE","ESS","RING","CLICK","GAP","CLIP"};
 struct Ledger {
     std::array<std::vector<float>,count> audio;
     double maxError = 0;

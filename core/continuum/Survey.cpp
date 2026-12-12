@@ -60,6 +60,8 @@ Survey scan(const AudioBuffer& x,const std::string& sha,Control& ctl){
     for(const auto& e:s.facts.clicks.events) if(isRepairable(e)&&e.peakScore>=10)
         s.map.at(e.start/s.hop).flags|=Impulse;
     for(auto& e:s.gaps)s.map.at(e.start/s.hop).flags|=Gap;
+    s.peaks=clip::detect(x);
+    for(auto peak:s.peaks)s.map.at(peak.start/s.hop).flags|=Clip;
     for(auto& m:s.map)s.available|=m.flags;
     return s;
 }
@@ -68,6 +70,9 @@ std::string Survey::json() const{
     o<<"{\"analysis\":"<<toJson(facts)<<",\"eligible_bits\":"<<available<<",\"gap_channel_start_length\":[";
     bool comma=false;
     for(auto& g:gaps){if(comma)o<<",";comma=true;o<<"["<<g.channel<<","<<g.start<<","<<g.length<<"]";}
+    o<<"],\"clip_candidate_channel_start_length\":[";
+    comma=false;
+    for(auto p:peaks){if(comma)o<<",";comma=true;o<<"["<<p.channel<<","<<p.start<<","<<p.length<<"]";}
     o<<"],\"cells\":[";
     comma=false;
     for(auto& m:map){

@@ -583,8 +583,12 @@ private:
         }
         if(const auto* plan=session_.survey()){
             ImGui::TextWrapped("%s",plan->available?"Review possible repairs. Select only what you hear.":"No supported repair suggested. Keep original.");
-            const char* names[]={"High-frequency haze","Sharp S sounds","Ringing peaks","Isolated clicks","Short gaps (estimated)"};
-            for(unsigned i=0;i<5;++i)if(plan->available&(1u<<i))ImGui::CheckboxFlags(names[i],&selected_,1u<<i);
+            const char* names[]={"High-frequency haze","Sharp S sounds","Ringing peaks","Isolated clicks","Short gaps (estimated)","Clip Rebuild (estimated)"};
+            for(unsigned i=0;i<residual::count;++i)if(plan->available&(1u<<i))ImGui::CheckboxFlags(names[i],&selected_,1u<<i);
+            if(plan->available&omega::Clip){
+                ImGui::TextWrapped("%zu short flat peaks. Intentional distortion can look similar.",plan->peaks.size());
+                if(selected_&omega::Clip)ImGui::TextWrapped("May exceed 0 dBFS. Lower monitor level before listening. Export float only.");
+            }
             if(selected_){
                 ImGui::Checkbox("Keep individual corrections",&capture_);
                 if(capture_){

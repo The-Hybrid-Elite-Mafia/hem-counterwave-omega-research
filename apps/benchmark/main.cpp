@@ -15,8 +15,8 @@ int main(int argc,char** argv) try{
     omega::Control ctrl;
     auto plan=omega::scan(x,Sha256::hex(*bytes),ctrl);
     std::string base=argv[2],arg=argv[3];
-    if(arg.empty()||arg.size()>2||arg.find_first_not_of("0123456789")!=std::string::npos||std::stoul(arg)>31)
-        throw std::runtime_error("Expected bit mask 0-31");
+    if(arg.empty()||arg.size()>2||arg.find_first_not_of("0123456789")!=std::string::npos||std::stoul(arg)>63)
+        throw std::runtime_error("Expected bit mask 0-63");
     auto bits=unsigned(std::stoul(arg))&plan.available;
     auto save=[&](std::string name,const std::string& data){
         std::ofstream f(base+name,std::ios::noreplace);

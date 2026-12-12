@@ -279,12 +279,13 @@ TEST(individual_residual_slots_follow_original_clock) {
     PlaybackEngine e;
     auto original=sineTrack(1,220,.4);
     e.publish(Slot::Original,&original);
-    std::array<Track,10> parts;
+    constexpr int stages=cw::residual::count;
+    std::array<Track,2*stages> parts;
     e.setFadeMilliseconds(10);
     e.play();
     size_t start=0;
-    for(int k=0;k<10;++k){
-        const auto source=engineSource(k>=5,k%5);
+    for(int k=0;k<2*stages;++k){
+        const auto source=engineSource(k>=stages,k%stages);
         CHECK(!e.sourceAvailable(source));
         parts[k]=scaled(original,float(k+1)/32.f);
         e.publish(engineSlot(source),&parts[k]);

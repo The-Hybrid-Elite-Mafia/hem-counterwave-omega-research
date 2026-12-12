@@ -25,6 +25,25 @@ clean::ChainReport restore(const AudioBuffer& x,const Survey& s,unsigned approva
         }
     }
     rep.stages.push_back({16,"Short gap / C",approval&Gap?"evaluated":"bypassed",{{"filled",double(fixed)}}});
+    if(approval&Clip){
+        size_t rebuilt=0;
+        for(auto p:s.peaks){
+            cancelled();
+            auto curve=clip::fit(x,p);
+            if(!curve)continue;
+            const auto& v=x.channel(p.channel);
+            auto& dest=y.channel(p.channel);
+            if(!std::equal(v.begin()+p.start-3,v.begin()+p.start+p.length+3,dest.begin()+p.start-3))continue;
+            for(size_t j=0;j<p.length;++j){
+                size_t i=p.start+j;
+                dest[i]=curve->at(double(j+1));
+                if(ledger)ledger->add(5,i*size_t(x.channels())+size_t(p.channel),dest[i]-v[i]);
+            }
+            ++rebuilt;
+        }
+        rep.stages.push_back({7,"Clip Rebuild / C / quadratic v1","evaluated",{{"eligible",double(s.peaks.size())},{"rebuilt",double(rebuilt)}}});
+        rep.notes.push_back("Estimated peaks can exceed 0 dBFS. Use float audio and reduce monitor level.");
+    }
     if(approval&Impulse){
         declick::DeclickEngine eng;
         if(!eng.configure(x.sampleRate(),x.channels())||!eng.setParameter("strength",100))throw std::runtime_error("Invalid click settings");
@@ -33,6 +52,11 @@ clean::ChainReport restore(const AudioBuffer& x,const Survey& s,unsigned approva
         for(auto& e:s.facts.clicks.events)if(isRepairable(e)&&e.peakScore>=cfg.declickK){
             bool conflict=false;
             for(auto& g:s.gaps)if(g.channel==e.channel&&g.start<e.start+e.length+64&&e.start<g.start+g.length+64){conflict=true;break;}
+            if(approval&Clip){
+                auto it=std::lower_bound(s.peaks.begin(),s.peaks.end(),std::pair{e.channel,e.start>16?e.start-16:0},
+                    [](auto p,auto key){return std::pair{p.channel,p.start}<key;});
+                if(it!=s.peaks.end()&&it->channel==e.channel&&it->start<e.start+e.length+3)conflict=true;
+            }
             if(conflict)continue;
             // Restrict isolated bipolar derivative pairs to their center.
             // If no isolated excursion dominates, abstain on this event.
